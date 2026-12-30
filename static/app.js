@@ -1,0 +1,167 @@
+const $ = (selector) => document.querySelector(selector);
+const $$ = (selector) => document.querySelectorAll(selector);
+
+function status(id, text, isError = false) {
+  const el = $(id);
+  el.textContent = text;
+  el.classList.toggle("error", isError);
+}
+
+async function api(path, options) {
+  const response = await fetch(path, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(typeof data.detail === "string" ? data.detail : `Something went wrong (${response.status}).`);
+  }
+  return data;
+}
+
+const postJson = (path, body) =>
+  api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+async function copy(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  // Fallback for plain http (e.g. testing by IP address).
+  const box = document.createElement("textarea");
+  box.value = text;
+  box.readOnly = true;
+  box.style.position = "fixed";
+  box.style.opacity = "0";
+  document.body.append(box);
+  box.select();
+  box.setSelectionRange(0, text.length);
+  const ok = document.execCommand("copy");
+  box.remove();
+  if (!ok) throw new Error("copy failed");
+}
+
+// Disables a button while its request is running.
+async function busy(button, statusId, working, task) {
+  button.disabled = true;
+  status(statusId, working);
+  try {
+    await task();
+  } catch (error) {
+    status(statusId, error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+$$('[role="tab"]').forEach((tab) => tab.addEventListener("click", () => {
+  $$('[role="tab"]').forEach((t) => t.setAttribute("aria-selected", t === tab));
+  $$('[role="tabpanel"]').forEach((p) => (p.hidden = p.id !== tab.dataset.tab));
+}));
+
+// Reply helper
+let style = "sweet";
+$$("#styles button").forEach((chip) => {
+  chip.setAttribute("aria-pressed", chip.dataset.style === style);
+  chip.addEventListener("click", () => {
+    style = chip.dataset.style;
+    $$("#styles button").forEach((c) => c.setAttribute("aria-pressed", c === chip));
+  });
+});
+
+$("#screenshot").addEventListener("change", async (event) => {
+  const input = event.target;
+  const file = input.files[0];
+  if (!file) return;
+  const form = new FormData();
+  form.append("file", file);
+  await busy($("#suggest"), "#reply-status", "Reading screenshot…", async () => {
+    const { text } = await api("/api/ocr", { method: "POST", body: form });
+    if (!text) throw new Error("No text found in that image.");
+    $("#message").value = text.slice(0, 5000);
+    status("#reply-status", "Check the text above, delete anything extra, then tap Suggest.");
+  });
+  input.value = "";
+});
+
+$("#suggest").addEventListener("click", () => {
+  const message = $("#message").value.trim();
+  if (!message) return status("#reply-status", "Paste a message first.", true);
+  busy($("#suggest"), "#reply-status", "Thinking…", async () => {
+    $("#result").hidden = true;
+    const { reply } = await postJson("/api/reply", { message, style });
+    $("#reply-text").value = reply;
+    $("#result").hidden = false;
+    status("#reply-status", "");
+  });
+});
+
+$("#copy").addEventListener("click", async () => {
+  try {
+    await copy($("#reply-text").value);
+    $("#copy").textContent = "Copied ✓";
+    setTimeout(() => ($("#copy").textContent = "Copy Reply"), 1500);
+  } catch {
+    status("#reply-status", "Couldn't copy. Select the text and copy it manually.", true);
+  }
+});
+
+// Image generation
+$("#generate").addEventListener("click", () => {
+  const prompt = $("#prompt").value.trim();
+  if (!prompt) return status("#image-status", "Describe the image first.", true);
+  busy($("#generate"), "#image-status", "Generating… this can take a minute.", async () => {
+    const { image } = await postJson("/api/image", { prompt });
+    const picture = $("#picture");
+    picture.src = image;
+    picture.alt = prompt;
+    picture.hidden = false;
+    $("#image-hint").hidden = false;
+    status("#image-status", "");
+  });
+});
+
+// GIFs: searched straight from the browser, as Giphy requires.
+let latestSearch = 0;
+$("#gif-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const query = $("#gif-query").value.trim();
+  if (!query) return;
+  const search = ++latestSearch;
+  $("#gif-query").blur();
+  $("#grid").replaceChildren();
+  status("#gif-status", "Searching…");
+  try {
+    const { giphyKey, giphyRating } = await api("/api/config");
+    if (!giphyKey) throw new Error("GIFs aren't set up yet. Add GIPHY_API_KEY to .env.");
+    const params = new URLSearchParams({ api_key: giphyKey, q: query, limit: 24, rating: giphyRating });
+    const response = await fetch(`https://api.giphy.com/v1/gifs/search?${params}`);
+    if (response.status === 429) throw new Error("Giphy's hourly limit was reached. Try again later.");
+    if (!response.ok) throw new Error(`Giphy returned an error (${response.status}).`);
+    const { data } = await response.json();
+    if (search !== latestSearch) return;
+    data.forEach(addGif);
+    status("#gif-status", data.length ? "Tap a GIF to copy its link." : "No GIFs found.");
+  } catch (error) {
+    if (search === latestSearch) status("#gif-status", error.message, true);
+  }
+});
+
+function addGif(gif) {
+  const preview = gif.images.fixed_width;
+  const button = document.createElement("button");
+  const img = document.createElement("img");
+  img.src = preview.url;
+  img.width = preview.width;
+  img.height = preview.height;
+  img.alt = gif.title || "GIF";
+  img.loading = "lazy";
+  button.append(img);
+  button.addEventListener("click", async () => {
+    const url = gif.images.original.url;
+    try {
+      await copy(url);
+      status("#gif-status", "Link copied ✓");
+    } catch {
+      window.prompt("Copy this link:", url);
+    }
+  });
+  $("#grid").append(button);
+}

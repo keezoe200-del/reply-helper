@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1014">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Replies">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <title>Reply Helper</title>
+  <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <nav role="tablist">
+    <button role="tab" data-tab="reply" aria-selected="true">Reply</button>
+    <button role="tab" data-tab="image" aria-selected="false">Image</button>
+    <button role="tab" data-tab="gif" aria-selected="false">GIF</button>
+  </nav>
+
+  <main>
+    <section id="reply" role="tabpanel">
+      <label for="message">Their message</label>
+      <textarea id="message" rows="6" maxlength="5000" placeholder="Paste the message here"></textarea>
+      <label class="file button secondary">
+        Upload screenshot
+        <input id="screenshot" type="file" accept="image/*">
+      </label>
+      <div class="label">Style</div>
+      <div id="styles" class="chips">
+        <button data-style="flirty">Flirty</button>
+        <button data-style="playful">Playful</button>
+        <button data-style="sweet" aria-pressed="true">Sweet</button>
+        <button data-style="confident">Confident</button>
+        <button data-style="casual">Casual</button>
+      </div>
+      <button id="suggest" class="button">Suggest a reply</button>
+      <p id="reply-status" class="status" aria-live="polite"></p>
+      <div id="result" hidden>
+        <textarea id="reply-text" rows="5" aria-label="Suggested reply"></textarea>
+        <button id="copy" class="button big">Copy Reply</button>
+      </div>
+    </section>
+
+    <section id="image" role="tabpanel" hidden>
+      <label for="prompt">Describe an image</label>
+      <textarea id="prompt" rows="4" maxlength="2000" placeholder="A cozy cabin at sunset"></textarea>
+      <button id="generate" class="button">Generate image</button>
+      <p id="image-status" class="status" aria-live="polite"></p>
+      <img id="picture" alt="" hidden>
+      <p id="image-hint" class="hint" hidden>Press and hold (or right-click) the image to save it.</p>
+    </section>
+
+    <section id="gif" role="tabpanel" hidden>
+      <form id="gif-form">
+        <input id="gif-query" type="search" maxlength="50" placeholder="Search GIPHY" aria-label="Search GIPHY" enterkeyhint="search">
+        <button class="button">Search</button>
+      </form>
+      <p id="gif-status" class="status" aria-live="polite">Tap a GIF to copy its link.</p>
+      <div id="grid"></div>
+      <p class="hint">Powered by GIPHY</p>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
