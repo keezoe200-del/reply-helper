@@ -18,6 +18,10 @@ Source of truth for the app. Status: requested, not built yet.
 - A screenshot only shows what is on screen. Older messages have to be captured by scrolling up and screenshotting.
 - Telling who said what, and reading names reliably, needs an AI model that accepts images.
 
+## Phone: Android
+
+- Screen recording (scrolling up through a chat) is wanted as another way to feed the AI. The name must still be recognized.
+
 ## Open questions
 
-- iPhone or Android?
+- Floating button (Android app) or screenshot + Share to the web app?
