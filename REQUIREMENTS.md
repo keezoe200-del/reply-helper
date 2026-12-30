@@ -1,6 +1,6 @@
 # Reply Helper requirements
 
-Source of truth for the app. Status: server side of section 1 built (screenshot reading, per-contact memory). Android button and screen recording not built.
+Source of truth for the app. Status: server side of section 1 built (screenshot reading, per-contact memory). Android button and screen recording upload built, not yet tried on a phone or with a real AI.
 
 ## 1. Screen reader and conversation memory
 

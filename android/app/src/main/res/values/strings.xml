@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_description">Shows a floating Reply button. Only when you tap it, it takes one screenshot and sends it to your own server.</string>
+</resources>

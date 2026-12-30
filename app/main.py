@@ -2,6 +2,8 @@ import base64
 import binascii
 import io
 import secrets
+import tempfile
+from pathlib import Path
 
 import pytesseract
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -11,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps
 from pydantic import BaseModel, Field
 
-from . import memory, providers
+from . import memory, providers, recording
 from .config import BASE_DIR, env
 
 MAX_UPLOAD = 10 * 1024 * 1024
@@ -164,6 +166,39 @@ async def screen(
     contact_id = contact_id or memory.create(seen["app"], name)
     memory.remember(contact_id, visible)
     return {"status": "ok", "contact": name, "reply": reply_text}
+
+
+MAX_VIDEO = 100 * 1024 * 1024
+
+
+@app.post("/api/recording")
+async def learn_recording(file: UploadFile = File(...), contact_name: str = Form("", max_length=80)):
+    """Screen recording of one chat (scrolling through it) into that contact's memory."""
+    with tempfile.TemporaryDirectory() as folder:
+        video = Path(folder) / "upload"
+        size = 0
+        with video.open("wb") as out:
+            while chunk := await file.read(1024 * 1024):
+                size += len(chunk)
+                if size > MAX_VIDEO:
+                    raise HTTPException(413, "That recording is over 100 MB. Record a shorter one.")
+                out.write(chunk)
+        try:
+            frames = await run_in_threadpool(recording.extract_frames, video)
+        except FileNotFoundError:
+            raise HTTPException(503, "ffmpeg isn't installed on the server.")
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+
+    screens = [await providers.read_screen(frame, "image/jpeg") for frame in frames]
+    app_name, name, batches = recording.pick_chat(screens, contact_name.strip())
+    if not batches:
+        raise HTTPException(422, "Couldn't find that name and its messages. Start inside the chat.")
+    contact_id = memory.create(app_name, name)
+    for batch in batches:
+        memory.remember(contact_id, batch)
+    return {"contact": name, "saved": len(memory.history(contact_id)),
+            "skipped_screens": len(screens) - len(batches)}
 
 
 @app.get("/api/contacts")

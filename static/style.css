@@ -30,3 +30,6 @@ textarea, input[type="search"] { width:100%; font:inherit; color:var(--text); ba
 @media (min-width:520px) { #grid { columns:3; } }
 #grid button { display:block; width:100%; margin:0 0 8px; padding:0; border:0; background:var(--card); border-radius:10px; overflow:hidden; break-inside:avoid; }
 #grid img { display:block; width:100%; height:auto; }
+#contacts { display:flex; flex-direction:column; gap:8px; }
+#contacts div { display:flex; justify-content:space-between; align-items:center; background:var(--card); border-radius:12px; padding:8px 8px 8px 14px; }
+#contacts button { background:none; color:#ff8a8a; border:0; padding:10px; }

@@ -19,6 +19,7 @@
     <button role="tab" data-tab="reply" aria-selected="true">Reply</button>
     <button role="tab" data-tab="image" aria-selected="false">Image</button>
     <button role="tab" data-tab="gif" aria-selected="false">GIF</button>
+    <button role="tab" data-tab="memory" aria-selected="false">Memory</button>
   </nav>
 
   <main>
@@ -62,6 +63,17 @@
       <p id="gif-status" class="status" aria-live="polite">Tap a GIF to copy its link.</p>
       <div id="grid"></div>
       <p class="hint">Powered by GIPHY</p>
+    </section>
+
+    <section id="memory" role="tabpanel" hidden>
+      <p class="hint">Record your screen while slowly scrolling through one chat, then upload it here.</p>
+      <label class="file button">
+        Upload screen recording
+        <input id="recording" type="file" accept="video/*">
+      </label>
+      <p id="memory-status" class="status" aria-live="polite"></p>
+      <div class="label">Saved people</div>
+      <div id="contacts"></div>
     </section>
   </main>
   <script src="/app.js"></script>

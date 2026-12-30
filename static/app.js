@@ -165,3 +165,49 @@ function addGif(gif) {
   });
   $("#grid").append(button);
 }
+
+// Memory
+async function loadContacts() {
+  try {
+    const list = await api("/api/contacts");
+    $("#contacts").replaceChildren(...list.map((contact) => {
+      const row = document.createElement("div");
+      const name = document.createElement("span");
+      name.textContent = contact.app ? `${contact.name} (${contact.app})` : contact.name;
+      const forget = document.createElement("button");
+      forget.textContent = "Forget";
+      forget.addEventListener("click", async () => {
+        if (!window.confirm(`Delete everything saved for ${contact.name}?`)) return;
+        try {
+          await api(`/api/contacts/${contact.id}`, { method: "DELETE" });
+          loadContacts();
+        } catch (error) {
+          status("#memory-status", error.message, true);
+        }
+      });
+      row.append(name, forget);
+      return row;
+    }));
+  } catch (error) {
+    status("#memory-status", error.message, true);
+  }
+}
+$('[data-tab="memory"]').addEventListener("click", loadContacts);
+
+$("#recording").addEventListener("change", async (event) => {
+  const input = event.target;
+  if (!input.files[0]) return;
+  const form = new FormData();
+  form.append("file", input.files[0]);
+  input.disabled = true;
+  status("#memory-status", "Reading the recording… this can take a few minutes.");
+  try {
+    const result = await api("/api/recording", { method: "POST", body: form });
+    status("#memory-status", `${result.contact}: ${result.saved} messages saved.`);
+    loadContacts();
+  } catch (error) {
+    status("#memory-status", error.message, true);
+  }
+  input.value = "";
+  input.disabled = false;
+});

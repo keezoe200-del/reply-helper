@@ -25,11 +25,20 @@ Needs Python 3.10+ and Tesseract (`brew install tesseract` on Mac,
 
 Open http://localhost:8000 and sign in with APP_USERNAME / APP_PASSCODE.
 
-## Screen endpoint (used by the Android button, coming next)
+## Screen endpoint (used by the Android button)
 
 `POST /api/screen` with form fields `file`, `style`, and optionally `contact_name`, `confirm_new`.
 Returns `ok` with a reply, `confirm_contact` for a new name, or `need_name`. Your AI model must
 accept images. `GET /api/contacts` and `DELETE /api/contacts/{id}` manage memory.
+
+## Screen recordings
+
+In the Memory tab, upload a recording of you scrolling slowly through one chat (needs `ffmpeg`,
+100 MB max). Up to 30 frames are read, and each one is an AI call.
+
+## Android floating button
+
+See `android/README.md`.
 
 ## Settings (.env)
 
@@ -63,7 +72,7 @@ So this key (only this one) is sent to the signed-in browser. A beta key is limi
 
 4. SSH in (`ssh root@YOUR_DROPLET_IP`) and run:
 
-       apt update && apt install -y python3-venv tesseract-ocr caddy
+       apt update && apt install -y python3-venv tesseract-ocr ffmpeg caddy
        useradd --system --no-create-home replyhelper
        cd /opt/reply-helper
        rm -rf .venv
