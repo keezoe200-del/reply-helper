@@ -25,6 +25,12 @@ Needs Python 3.10+ and Tesseract (`brew install tesseract` on Mac,
 
 Open http://localhost:8000 and sign in with APP_USERNAME / APP_PASSCODE.
 
+## Screen endpoint (used by the Android button, coming next)
+
+`POST /api/screen` with form fields `file`, `style`, and optionally `contact_name`, `confirm_new`.
+Returns `ok` with a reply, `confirm_contact` for a new name, or `need_name`. Your AI model must
+accept images. `GET /api/contacts` and `DELETE /api/contacts/{id}` manage memory.
+
 ## Settings (.env)
 
 | Variable | What it is |
@@ -67,6 +73,7 @@ So this key (only this one) is sent to the signed-in browser. A beta key is limi
        nano .env                      # set a real passcode and your keys
        chown root:replyhelper .env && chmod 640 .env
        chmod -R a+rX app static
+       mkdir -p data && chown replyhelper data && chmod 700 data
 
 5. Start the app:
 
@@ -105,9 +112,9 @@ The home screen version may ask for the password again.
 
 ## Privacy
 
-The app doesn't save messages, screenshots or prompts to a database. Large uploads may touch a
-temporary file while being processed. Messages and image prompts are sent to whichever AI
-provider you connect, so check its data policy.
+Messages read through `/api/screen` are saved per contact in `data/memory.db` (not encrypted)
+until you delete that contact. Screenshots and image prompts aren't saved. Screenshots, messages
+and prompts are sent to whichever AI provider you connect, so check its data policy.
 
 ## Tests
 

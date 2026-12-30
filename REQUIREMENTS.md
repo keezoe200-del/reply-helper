@@ -1,6 +1,6 @@
 # Reply Helper requirements
 
-Source of truth for the app. Status: requested, not built yet.
+Source of truth for the app. Status: server side of section 1 built (screenshot reading, per-contact memory). Android button and screen recording not built.
 
 ## 1. Screen reader and conversation memory
 
@@ -24,4 +24,4 @@ Source of truth for the app. Status: requested, not built yet.
 
 ## Open questions
 
-- Floating button (Android app) or screenshot + Share to the web app?
+- None. Chosen: floating button (Android app).

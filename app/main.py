@@ -4,14 +4,14 @@ import io
 import secrets
 
 import pytesseract
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps
 from pydantic import BaseModel, Field
 
-from . import providers
+from . import memory, providers
 from .config import BASE_DIR, env
 
 MAX_UPLOAD = 10 * 1024 * 1024
@@ -42,7 +42,7 @@ async def password_gate(request: Request, call_next):
     if not path.startswith(PUBLIC_PATHS) and not _authorized(request.headers.get("authorization", "")):
         return Response("Password required", 401, {"WWW-Authenticate": 'Basic realm="Reply Helper"'})
     # Stops other websites from making her logged-in browser call the API.
-    if request.method == "POST" and request.headers.get("sec-fetch-site") == "cross-site":
+    if request.method in ("POST", "DELETE") and request.headers.get("sec-fetch-site") == "cross-site":
         return Response("Cross-site request blocked", 403)
     response = await call_next(request)
     if path.startswith("/api/"):
@@ -119,6 +119,63 @@ async def ocr(file: UploadFile = File(...)):
     except (OSError, ValueError, RuntimeError, Image.DecompressionBombError):
         raise HTTPException(400, "Couldn't read that image. Try a PNG or JPG screenshot.")
     return {"text": text}
+
+
+@app.post("/api/screen")
+async def screen(
+    file: UploadFile = File(...),
+    style: str = Form("sweet"),
+    contact_name: str = Form("", max_length=80),
+    confirm_new: bool = Form(False),
+):
+    """Screenshot in, reply out, using only the memory of the contact on screen."""
+    style = style.lower()
+    if style not in providers.STYLES:
+        raise HTTPException(400, "Unknown style.")
+    data = await file.read(MAX_UPLOAD + 1)
+    if len(data) > MAX_UPLOAD:
+        raise HTTPException(413, "That image is over 10 MB.")
+    try:
+        with Image.open(io.BytesIO(data)) as picture:
+            mime = Image.MIME[picture.format]
+    except (OSError, KeyError, Image.DecompressionBombError):
+        raise HTTPException(400, "Couldn't read that image.")
+
+    seen = await providers.read_screen(data, mime)
+    name = contact_name.strip() or seen["contact"]
+    if not name:
+        return {"status": "need_name"}
+    if not seen["messages"]:
+        raise HTTPException(422, "No messages found on that screen.")
+
+    contact_id = memory.find(seen["app"], name)
+    if contact_id is None and not confirm_new:
+        # Ask first, so a misread name never starts or mixes up a memory.
+        return {"status": "confirm_contact", "contact": name}
+
+    saved = memory.history(contact_id) if contact_id else []
+    visible = seen["messages"]
+    # Saved messages that aren't on screen right now are the background.
+    on_screen = {(m["from"], memory.normalize(m["text"])) for m in visible}
+    earlier = [m for m in saved if (m["from"], memory.normalize(m["text"])) not in on_screen]
+    latest = "\n".join(f"{m['from']}: {m['text']}" for m in visible)
+    reply_text = await providers.generate_reply(latest, style, earlier)
+
+    contact_id = contact_id or memory.create(seen["app"], name)
+    memory.remember(contact_id, visible)
+    return {"status": "ok", "contact": name, "reply": reply_text}
+
+
+@app.get("/api/contacts")
+def list_contacts():
+    return memory.contacts()
+
+
+@app.delete("/api/contacts/{contact_id}")
+def delete_contact(contact_id: int):
+    if not memory.forget(contact_id):
+        raise HTTPException(404, "No such contact.")
+    return {"ok": True}
 
 
 # Keep last so it doesn't swallow the routes above.
