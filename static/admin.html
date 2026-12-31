@@ -14,6 +14,7 @@
     .contact button { background:none; border:0; padding:10px; cursor:pointer; }
     .contact .del { color:#ff8a8a; }
     .contact .restore { color:#8b7cf6; }
+    textarea { width:100%; box-sizing:border-box; }
     #log { font-family:ui-monospace,monospace; font-size:13px; white-space:pre-wrap; background:var(--card); border-radius:12px; padding:12px; min-height:60px; }
   </style>
 </head>
@@ -29,6 +30,14 @@
       <div class="row"><span>AI configured</span><span id="ai">…</span></div>
       <div class="row"><span>Image AI</span><span id="image">…</span></div>
     </div>
+
+    <div class="label">About me</div>
+    <p class="hint">Write what you like, what you don’t like, and anything else. Replies will check this (and the person’s memory) before answering.</p>
+    <textarea id="likes" rows="3" maxlength="2000" placeholder="Things I like…"></textarea>
+    <textarea id="dislikes" rows="3" maxlength="2000" placeholder="Things I don’t like…"></textarea>
+    <textarea id="notes" rows="4" maxlength="2000" placeholder="Other notes about me (personality, boundaries, etc.)"></textarea>
+    <button id="save-profile" class="button">Save about me</button>
+    <p id="profile-status" class="status"></p>
 
     <div class="label">Active contacts</div>
     <div id="contacts"></div>
@@ -79,6 +88,40 @@
       });
     }
 
+    async function loadProfile() {
+      try {
+        const p = await fetch('/api/profile').then(r => r.json());
+        document.getElementById('likes').value = p.likes || '';
+        document.getElementById('dislikes').value = p.dislikes || '';
+        document.getElementById('notes').value = p.notes || '';
+      } catch {
+        document.getElementById('profile-status').textContent = 'Could not load profile.';
+      }
+    }
+
+    document.getElementById('save-profile').onclick = async () => {
+      const body = {
+        likes: document.getElementById('likes').value,
+        dislikes: document.getElementById('dislikes').value,
+        notes: document.getElementById('notes').value,
+      };
+      document.getElementById('profile-status').textContent = 'Saving…';
+      try {
+        const r = await fetch('/api/profile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        if (r.ok) {
+          document.getElementById('profile-status').textContent = 'Saved.';
+        } else {
+          document.getElementById('profile-status').textContent = 'Save failed.';
+        }
+      } catch {
+        document.getElementById('profile-status').textContent = 'Save failed.';
+      }
+    };
+
     async function load() {
       try {
         const health = await fetch('/health').then(r => r.json());
@@ -93,6 +136,8 @@
       } catch {
         document.getElementById('ai').textContent = '—';
       }
+
+      loadProfile();
 
       try {
         const active = await fetch('/api/contacts').then(r => r.json());
