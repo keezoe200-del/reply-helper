@@ -275,11 +275,15 @@ $("#mem-add").addEventListener("click", () => {
 
 $("#recording").addEventListener("change", async (event) => {
   const input = event.target;
-  if (!input.files[0]) return;
+  const file = input.files[0];
+  if (!file) return;
+  const name = $("#mem-name").value.trim();
   const form = new FormData();
-  form.append("file", input.files[0]);
+  form.append("file", file);
+  if (name) form.append("contact_name", name);
   input.disabled = true;
-  status("#memory-status", "Reading the recording… this can take a few minutes.");
+  const isImage = file.type.startsWith("image/");
+  status("#memory-status", isImage ? "Reading screenshot…" : "Reading the recording… this can take a few minutes.");
   try {
     const result = await api("/api/recording", { method: "POST", body: form });
     status("#memory-status", `${result.contact}: ${result.saved} messages saved.`);
