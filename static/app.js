@@ -43,7 +43,7 @@ async function busy(button, statusId, working, task) {
   try {
     await task();
   } catch (error) {
-    status(statusId, error.message, true);
+    status(statusId, error.message || String(error), true);
   } finally {
     button.disabled = false;
   }
@@ -96,24 +96,33 @@ async function sendScreenImage(file) {
 
 // Share screen → capture a frame → read and reply
 $("#share-screen").addEventListener("click", () => {
-  busy($("#share-screen"), "#reply-status", "Waiting for screen share…", async () => {
-    if (!navigator.mediaDevices?.getDisplayMedia) {
-      throw new Error("Screen sharing isn't available on this browser. Try uploading a screenshot instead.");
+  busy($("#share-screen"), "#reply-status", "Opening screen share…", async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+      throw new Error("Screen sharing isn't supported in this browser. Open the site in Chrome, or use the screenshot upload instead.");
     }
-    const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: "browser" }, audio: false });
+    } catch (err) {
+      if (err.name === "NotAllowedError" || err.name === "AbortError") {
+        throw new Error("Screen share was cancelled or blocked. Try again, or upload a screenshot instead.");
+      }
+      throw new Error("Couldn't start screen share: " + (err.message || err.name) + ". Try uploading a screenshot instead.");
+    }
     status("#reply-status", "Capturing screen…");
     const video = document.createElement("video");
     video.srcObject = stream;
+    video.muted = true;
     await video.play();
-    // Give the stream a moment to settle
-    await new Promise((r) => setTimeout(r, 600));
+    await new Promise((r) => setTimeout(r, 800));
     const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    canvas.getContext("2d").drawImage(video, 0, 0);
+    canvas.width = video.videoWidth || 1080;
+    canvas.height = video.videoHeight || 1920;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     stream.getTracks().forEach((t) => t.stop());
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
-    if (!blob) throw new Error("Couldn't capture the screen.");
+    if (!blob || blob.size < 1000) throw new Error("Screen capture was blank. Try again or upload a screenshot.");
     const file = new File([blob], "screen.jpg", { type: "image/jpeg" });
     status("#reply-status", "Reading conversation…");
     await sendScreenImage(file);
