@@ -83,7 +83,6 @@ def config():
 async def admin_restart():
     """Restart the systemd service. Requires the service user to have permission."""
     try:
-        # Non-blocking; the process will be killed and restarted by systemd.
         subprocess.Popen(["systemctl", "restart", "reply-helper"], start_new_session=True)
         return {"ok": True, "message": "Restart requested"}
     except Exception as exc:
@@ -164,12 +163,10 @@ async def screen(
 
     contact_id = memory.find(seen["app"], name)
     if contact_id is None and not confirm_new:
-        # Ask first, so a misread name never starts or mixes up a memory.
         return {"status": "confirm_contact", "contact": name}
 
     saved = memory.history(contact_id) if contact_id else []
     visible = seen["messages"]
-    # Saved messages that aren't on screen right now are the background.
     on_screen = {(m["from"], memory.normalize(m["text"])) for m in visible}
     earlier = [m for m in saved if (m["from"], memory.normalize(m["text"])) not in on_screen]
     latest = "\n".join(f"{m['from']}: {m['text']}" for m in visible)
@@ -214,13 +211,22 @@ async def learn_recording(file: UploadFile = File(...), contact_name: str = Form
 
 
 @app.get("/api/contacts")
-def list_contacts():
-    return memory.contacts()
+def list_contacts(archived: bool = False):
+    memory.archive_inactive()
+    return memory.contacts(include_archived=archived)
 
 
 @app.delete("/api/contacts/{contact_id}")
 def delete_contact(contact_id: int):
+    """Permanently delete a contact and all their messages."""
     if not memory.forget(contact_id):
+        raise HTTPException(404, "No such contact.")
+    return {"ok": True}
+
+
+@app.post("/api/contacts/{contact_id}/restore")
+def restore_contact(contact_id: int):
+    if not memory.restore(contact_id):
         raise HTTPException(404, "No such contact.")
     return {"ok": True}
 
