@@ -2,6 +2,7 @@ import base64
 import binascii
 import io
 import secrets
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -76,6 +77,17 @@ def config():
     # The Giphy key is intentionally sent to the (password-protected) browser:
     # Giphy requires search requests to come from the client.
     return {"giphyKey": env("GIPHY_API_KEY"), "giphyRating": env("GIPHY_RATING", "pg-13")}
+
+
+@app.post("/api/admin/restart")
+async def admin_restart():
+    """Restart the systemd service. Requires the service user to have permission."""
+    try:
+        # Non-blocking; the process will be killed and restarted by systemd.
+        subprocess.Popen(["systemctl", "restart", "reply-helper"], start_new_session=True)
+        return {"ok": True, "message": "Restart requested"}
+    except Exception as exc:
+        raise HTTPException(500, f"Could not restart: {exc}")
 
 
 @app.post("/api/reply")
