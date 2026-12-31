@@ -44,6 +44,8 @@ public class MainActivity extends Activity {
         });
         button(page, "Turn on floating button",
                 () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        button(page, "Update app", () -> startActivity(new Intent(Intent.ACTION_VIEW,
+                android.net.Uri.parse("https://github.com/keezoe200-del/reply-helper/releases/latest/download/reply-button.apk"))));
         setContentView(page);
     }
 

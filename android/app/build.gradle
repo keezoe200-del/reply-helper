@@ -7,8 +7,21 @@ android {
         applicationId "app.replyhelper"
         minSdk 30
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int)
+        versionName "1.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
+    }
+    // Same signing key every build, so a new version installs over the old one.
+    // The key file only exists during the GitHub build, made from repository secrets.
+    def signingFile = System.getenv("SIGNING_FILE")
+    if (signingFile) {
+        signingConfigs {
+            debug {
+                storeFile file(signingFile)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias "reply"
+                keyPassword System.getenv("KEYSTORE_PASSWORD")
+            }
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

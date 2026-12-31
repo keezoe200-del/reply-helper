@@ -4,7 +4,7 @@ on:
     paths: ["android/**", ".github/workflows/android.yml"]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -14,8 +14,27 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.9" }
-      - run: gradle -p android assembleDebug --no-daemon
+      - name: Build
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            export SIGNING_FILE="$RUNNER_TEMP/signing.p12"
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$SIGNING_FILE"
+            echo "SIGNED=yes" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Signing secrets missing; not publishing an update"
+          fi
+          gradle -p android assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: reply-button-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish for the in-app Update button
+        if: github.ref == 'refs/heads/main' && env.SIGNED == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk reply-button.apk
+          gh release create "app-$GITHUB_RUN_NUMBER" reply-button.apk --target "$GITHUB_SHA" --title "Reply Button $GITHUB_RUN_NUMBER" --notes "Phone app" --latest
