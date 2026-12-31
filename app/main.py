@@ -179,18 +179,16 @@ async def screen(
     if not seen["messages"]:
         raise HTTPException(422, "No messages found on that screen.")
 
-    contact_id = memory.find(seen["app"], name)
-    if contact_id is None and not confirm_new:
-        return {"status": "confirm_contact", "contact": name}
+    # Always allow creating a new contact
+    contact_id = memory.find(seen["app"], name) or memory.create(seen["app"] or "chat", name)
 
-    saved = memory.history(contact_id) if contact_id else []
+    saved = memory.history(contact_id)
     visible = seen["messages"]
     on_screen = {(m["from"], memory.normalize(m["text"])) for m in visible}
     earlier = [m for m in saved if (m["from"], memory.normalize(m["text"])) not in on_screen]
     latest = "\n".join(f"{m['from']}: {m['text']}" for m in visible)
     options = await providers.generate_reply(latest, style, earlier)
 
-    contact_id = contact_id or memory.create(seen["app"], name)
     memory.remember(contact_id, visible)
     return {"status": "ok", "contact": name, "options": options}
 
@@ -206,6 +204,7 @@ async def learn_recording(
     """Accept a screenshot (image) or a screen recording (video) and store it in memory."""
     content_type = (file.content_type or "").lower()
     is_image = content_type.startswith("image/")
+    provided_name = contact_name.strip()
 
     if is_image:
         data = await file.read(MAX_UPLOAD + 1)
@@ -217,14 +216,14 @@ async def learn_recording(
         except (OSError, KeyError, Image.DecompressionBombError):
             raise HTTPException(400, "Couldn't read that image.")
         seen = await providers.read_screen(data, mime)
-        name = contact_name.strip() or seen["contact"]
+        name = provided_name or seen["contact"]
         if not name:
-            raise HTTPException(422, "Couldn't find a name. Enter the person's name in the form above first.")
-        if not seen["messages"]:
-            raise HTTPException(422, "No messages found on that screenshot.")
+            raise HTTPException(422, "Enter the person's name in the Name box first, then upload.")
+        messages = seen["messages"] or []
         contact_id = memory.create(seen["app"] or "chat", name)
-        memory.remember(contact_id, seen["messages"])
-        return {"contact": name, "saved": len(seen["messages"]), "skipped_screens": 0}
+        if messages:
+            memory.remember(contact_id, messages)
+        return {"contact": name, "saved": len(messages), "skipped_screens": 0}
 
     # Video path
     with tempfile.TemporaryDirectory() as folder:
@@ -244,14 +243,16 @@ async def learn_recording(
             raise HTTPException(400, str(exc))
 
     screens = [await providers.read_screen(frame, "image/jpeg") for frame in frames]
-    app_name, name, batches = recording.pick_chat(screens, contact_name.strip())
-    if not batches:
-        raise HTTPException(422, "Couldn't find that name and its messages. Start inside the chat.")
-    contact_id = memory.create(app_name, name)
+    app_name, name, batches = recording.pick_chat(screens, provided_name)
+    name = name or provided_name
+    if not name:
+        raise HTTPException(422, "Enter the person's name in the Name box first, then upload.")
+    contact_id = memory.create(app_name or "chat", name)
+    saved_count = 0
     for batch in batches:
         memory.remember(contact_id, batch)
-    return {"contact": name, "saved": len(memory.history(contact_id)),
-            "skipped_screens": len(screens) - len(batches)}
+        saved_count += len(batch)
+    return {"contact": name, "saved": saved_count, "skipped_screens": len(screens) - len(batches)}
 
 
 @app.post("/api/memory/add")
