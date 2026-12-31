@@ -115,7 +115,8 @@ async def reply(body: ReplyRequest):
         raise HTTPException(400, "Unknown style.")
     if not body.message.strip():
         raise HTTPException(400, "Paste a message first.")
-    return {"reply": await providers.generate_reply(body.message.strip(), style)}
+    options = await providers.generate_reply(body.message.strip(), style)
+    return {"options": options}
 
 
 @app.post("/api/image")
@@ -187,11 +188,11 @@ async def screen(
     on_screen = {(m["from"], memory.normalize(m["text"])) for m in visible}
     earlier = [m for m in saved if (m["from"], memory.normalize(m["text"])) not in on_screen]
     latest = "\n".join(f"{m['from']}: {m['text']}" for m in visible)
-    reply_text = await providers.generate_reply(latest, style, earlier)
+    options = await providers.generate_reply(latest, style, earlier)
 
     contact_id = contact_id or memory.create(seen["app"], name)
     memory.remember(contact_id, visible)
-    return {"status": "ok", "contact": name, "reply": reply_text}
+    return {"status": "ok", "contact": name, "options": options}
 
 
 MAX_VIDEO = 100 * 1024 * 1024
