@@ -10,6 +10,10 @@
     .card { background:var(--card); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:8px; }
     .row { display:flex; justify-content:space-between; align-items:center; gap:12px; }
     .danger { background:#3a1f1f; color:#ff8a8a; }
+    .contact { display:flex; justify-content:space-between; align-items:center; background:var(--card); border-radius:12px; padding:8px 8px 8px 14px; margin-bottom:8px; }
+    .contact button { background:none; border:0; padding:10px; cursor:pointer; }
+    .contact .del { color:#ff8a8a; }
+    .contact .restore { color:#8b7cf6; }
     #log { font-family:ui-monospace,monospace; font-size:13px; white-space:pre-wrap; background:var(--card); border-radius:12px; padding:12px; min-height:60px; }
   </style>
 </head>
@@ -26,8 +30,12 @@
       <div class="row"><span>Image AI</span><span id="image">…</span></div>
     </div>
 
-    <div class="label">Saved contacts</div>
+    <div class="label">Active contacts</div>
     <div id="contacts"></div>
+
+    <div class="label">Archived (inactive 45+ days)</div>
+    <p class="hint">These are hidden from normal use. Restore them or delete forever.</p>
+    <div id="archived"></div>
 
     <button id="restart" class="button danger">Restart service</button>
     <p class="hint">Restarts the app on the server. The page will reload when it's back.</p>
@@ -41,6 +49,35 @@
       const el = document.getElementById('log');
       el.textContent = new Date().toLocaleTimeString() + '  ' + msg + '\n' + el.textContent;
     };
+
+    function renderList(container, list, isArchived) {
+      container.innerHTML = '';
+      if (!list.length) {
+        container.innerHTML = '<p class="hint">None.</p>';
+        return;
+      }
+      list.forEach(c => {
+        const div = document.createElement('div');
+        div.className = 'contact';
+        const actions = isArchived
+          ? `<button class="restore" data-id="${c.id}">Restore</button><button class="del" data-id="${c.id}">Delete forever</button>`
+          : `<button class="del" data-id="${c.id}">Delete forever</button>`;
+        div.innerHTML = `<span>${c.app} · ${c.name}</span><span>${actions}</span>`;
+        div.querySelectorAll('button').forEach(btn => {
+          btn.onclick = async () => {
+            const id = btn.dataset.id;
+            if (btn.classList.contains('del')) {
+              if (!confirm('Permanently delete ' + c.name + '? This cannot be undone.')) return;
+              await fetch('/api/contacts/' + id, { method: 'DELETE' });
+            } else {
+              await fetch('/api/contacts/' + id + '/restore', { method: 'POST' });
+            }
+            load();
+          };
+        });
+        container.appendChild(div);
+      });
+    }
 
     async function load() {
       try {
@@ -57,27 +94,15 @@
         document.getElementById('ai').textContent = '—';
       }
 
-      // Contacts
-      const box = document.getElementById('contacts');
-      box.innerHTML = '';
       try {
-        const contacts = await fetch('/api/contacts').then(r => r.json());
-        if (!contacts.length) {
-          box.innerHTML = '<p class="hint">No saved contacts.</p>';
-        } else {
-          contacts.forEach(c => {
-            const div = document.createElement('div');
-            div.innerHTML = `<span>${c.app} · ${c.name}</span><button data-id="${c.id}">Delete</button>`;
-            div.querySelector('button').onclick = async () => {
-              if (!confirm('Delete ' + c.name + '?')) return;
-              await fetch('/api/contacts/' + c.id, { method: 'DELETE' });
-              load();
-            };
-            box.appendChild(div);
-          });
-        }
+        const active = await fetch('/api/contacts').then(r => r.json());
+        renderList(document.getElementById('contacts'), active, false);
+
+        const all = await fetch('/api/contacts?archived=true').then(r => r.json());
+        const archived = all.filter(c => c.archived);
+        renderList(document.getElementById('archived'), archived, true);
       } catch (e) {
-        box.innerHTML = '<p class="status error">Could not load contacts.</p>';
+        document.getElementById('contacts').innerHTML = '<p class="status error">Could not load contacts.</p>';
       }
     }
 
