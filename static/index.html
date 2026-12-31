@@ -16,6 +16,11 @@
   <style>
     .option { background:var(--card); border-radius:12px; padding:12px; margin-bottom:10px; display:flex; flex-direction:column; gap:8px; }
     .option button { align-self:flex-end; }
+    .contact-row { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #222; }
+    .contact-row button { background:none; border:none; color:#aaa; font-size:14px; }
+    .history { background:#1a1a1e; border-radius:10px; padding:10px; margin:8px 0 16px; font-size:14px; max-height:300px; overflow-y:auto; }
+    .history .msg { margin-bottom:8px; }
+    .history .from { color:#888; font-size:12px; }
   </style>
 </head>
 <body>
@@ -82,6 +87,7 @@
       </label>
 
       <div class="label" style="margin-top:16px;">Saved people</div>
+      <p class="hint">Tap a name to see everything saved for them.</p>
       <div id="contacts"></div>
     </section>
   </main>
