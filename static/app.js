@@ -54,16 +54,6 @@ $$('[role="tab"]').forEach((tab) => tab.addEventListener("click", () => {
   $$('[role="tabpanel"]').forEach((p) => (p.hidden = p.id !== tab.dataset.tab));
 }));
 
-// Reply helper
-let style = "sweet";
-$$("#styles button").forEach((chip) => {
-  chip.setAttribute("aria-pressed", chip.dataset.style === style);
-  chip.addEventListener("click", () => {
-    style = chip.dataset.style;
-    $$("#styles button").forEach((c) => c.setAttribute("aria-pressed", c === chip));
-  });
-});
-
 function showOptions(options, contact) {
   const box = $("#options");
   box.innerHTML = "";
@@ -94,7 +84,7 @@ function showOptions(options, contact) {
 async function sendScreenImage(file) {
   const form = new FormData();
   form.append("file", file);
-  form.append("style", style);
+  form.append("style", "casual");
   const result = await api("/api/screen", { method: "POST", body: form });
   if (result.status === "need_name") {
     const name = prompt("Whose chat is this?");
@@ -172,7 +162,7 @@ $("#suggest").addEventListener("click", () => {
   if (!message) return status("#reply-status", "Paste a message first.", true);
   busy($("#suggest"), "#reply-status", "Thinking…", async () => {
     $("#options").innerHTML = "";
-    const { options } = await postJson("/api/reply", { message, style });
+    const { options } = await postJson("/api/reply", { message, style: "casual" });
     showOptions(options);
   });
 });
