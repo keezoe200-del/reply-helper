@@ -18,7 +18,6 @@ from . import memory, providers, recording
 from .config import BASE_DIR, env
 
 MAX_UPLOAD = 10 * 1024 * 1024
-# Icons and manifest hold nothing private, and phones fetch them without the password.
 PUBLIC_PATHS = ("/manifest.webmanifest", "/icons/", "/health")
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -44,7 +43,6 @@ async def password_gate(request: Request, call_next):
     path = request.url.path
     if not path.startswith(PUBLIC_PATHS) and not _authorized(request.headers.get("authorization", "")):
         return Response("Password required", 401, {"WWW-Authenticate": 'Basic realm="Reply Helper"'})
-    # Stops other websites from making her logged-in browser call the API.
     if request.method in ("POST", "DELETE") and request.headers.get("sec-fetch-site") == "cross-site":
         return Response("Cross-site request blocked", 403)
     response = await call_next(request)
@@ -67,6 +65,13 @@ class ImageRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=2000)
 
 
+class MemoryAddRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    app: str = Field(default="chat", max_length=40)
+    they_said: str = Field(default="", max_length=5000)
+    i_said: str = Field(default="", max_length=5000)
+
+
 @app.get("/health")
 def health():
     return {"ok": True}
@@ -74,14 +79,11 @@ def health():
 
 @app.get("/api/config")
 def config():
-    # The Giphy key is intentionally sent to the (password-protected) browser:
-    # Giphy requires search requests to come from the client.
     return {"giphyKey": env("GIPHY_API_KEY"), "giphyRating": env("GIPHY_RATING", "pg-13")}
 
 
 @app.post("/api/admin/restart")
 async def admin_restart():
-    """Restart the systemd service. Requires the service user to have permission."""
     try:
         subprocess.Popen(["systemctl", "restart", "reply-helper"], start_new_session=True)
         return {"ok": True, "message": "Restart requested"}
@@ -111,7 +113,6 @@ def _extract_text(data: bytes) -> str:
         if source.width * source.height > 25_000_000:
             raise ValueError("too large")
         picture = ImageOps.exif_transpose(source).convert("L")
-    # Dark-mode chat screenshots read much better inverted.
     histogram = picture.histogram()
     if sum(i * n for i, n in enumerate(histogram)) / sum(histogram) < 128:
         picture = ImageOps.invert(picture)
@@ -141,7 +142,6 @@ async def screen(
     contact_name: str = Form("", max_length=80),
     confirm_new: bool = Form(False),
 ):
-    """Screenshot in, reply out, using only the memory of the contact on screen."""
     style = style.lower()
     if style not in providers.STYLES:
         raise HTTPException(400, "Unknown style.")
@@ -182,7 +182,6 @@ MAX_VIDEO = 100 * 1024 * 1024
 
 @app.post("/api/recording")
 async def learn_recording(file: UploadFile = File(...), contact_name: str = Form("", max_length=80)):
-    """Screen recording of one chat (scrolling through it) into that contact's memory."""
     with tempfile.TemporaryDirectory() as folder:
         video = Path(folder) / "upload"
         size = 0
@@ -210,6 +209,24 @@ async def learn_recording(file: UploadFile = File(...), contact_name: str = Form
             "skipped_screens": len(screens) - len(batches)}
 
 
+@app.post("/api/memory/add")
+def add_memory(body: MemoryAddRequest):
+    """Manually add what someone said and/or what you replied."""
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(400, "Need a name.")
+    messages = []
+    if body.they_said.strip():
+        messages.append({"from": name, "text": body.they_said.strip()})
+    if body.i_said.strip():
+        messages.append({"from": "me", "text": body.i_said.strip()})
+    if not messages:
+        raise HTTPException(400, "Add at least one message.")
+    contact_id = memory.create(body.app.strip() or "chat", name)
+    memory.append(contact_id, messages)
+    return {"ok": True, "contact": name, "saved": len(messages)}
+
+
 @app.get("/api/contacts")
 def list_contacts(archived: bool = False):
     memory.archive_inactive()
@@ -218,7 +235,6 @@ def list_contacts(archived: bool = False):
 
 @app.delete("/api/contacts/{contact_id}")
 def delete_contact(contact_id: int):
-    """Permanently delete a contact and all their messages."""
     if not memory.forget(contact_id):
         raise HTTPException(404, "No such contact.")
     return {"ok": True}
@@ -231,5 +247,4 @@ def restore_contact(contact_id: int):
     return {"ok": True}
 
 
-# Keep last so it doesn't swallow the routes above.
 app.mount("/", StaticFiles(directory=BASE_DIR / "static", html=True), name="static")
