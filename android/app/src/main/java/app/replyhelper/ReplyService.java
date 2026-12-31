@@ -35,6 +35,7 @@ import java.nio.charset.StandardCharsets;
 /** Floating button: one tap = one screenshot. Nothing is captured otherwise, and nothing is ever sent for you. */
 public class ReplyService extends AccessibilityService {
     private static final String[] STYLES = {"Sweet", "Flirty", "Playful", "Confident", "Casual"};
+    private static final String FACE = "\uD83D\uDCAC"; // speech balloon emoji
     private final Handler main = new Handler(Looper.getMainLooper());
     private WindowManager windows;
     private Button bubble;
@@ -46,7 +47,8 @@ public class ReplyService extends AccessibilityService {
     protected void onServiceConnected() {
         windows = getSystemService(WindowManager.class);
         bubble = new Button(this);
-        bubble.setText("Reply");
+        bubble.setText(FACE);
+        bubble.setTextSize(26);
         WindowManager.LayoutParams place = params(WindowManager.LayoutParams.WRAP_CONTENT, false);
         place.gravity = Gravity.TOP | Gravity.START;
         place.y = 400;
@@ -133,7 +135,7 @@ public class ReplyService extends AccessibilityService {
     private void send(String name, boolean confirmNew) {
         busy = true;
         closePanel();
-        bubble.setText("...");
+        bubble.setText("\u23F3"); // hourglass
         SharedPreferences prefs = getSharedPreferences("settings", MODE_PRIVATE);
         String style = prefs.getString("style", STYLES[0]);
         byte[] picture = shot;
@@ -204,14 +206,20 @@ public class ReplyService extends AccessibilityService {
         String name = answer.optString("contact");
         LinearLayout box = box();
         if (status.equals("ok")) {
-            String reply = answer.optString("reply");
-            text(box, "Replying to " + name);
-            text(box, reply);
-            button(box, "Copy", () -> {
-                getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("reply", reply));
-                closePanel();
-                toast("Copied");
-            });
+            org.json.JSONArray options = answer.optJSONArray("options");
+            if (options == null || options.length() == 0) {
+                text(box, "The server sent no reply options. Try again.");
+            } else {
+                for (int i = 0; i < options.length(); i++) {
+                    String reply = options.optString(i);
+                    text(box, reply);
+                    button(box, "Copy " + (i + 1), () -> {
+                        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("reply", reply));
+                        closePanel();
+                        toast("Copied");
+                    });
+                }
+            }
             SharedPreferences prefs = getSharedPreferences("settings", MODE_PRIVATE);
             String style = prefs.getString("style", STYLES[0]);
             button(box, "Style: " + style + " (tap to change)", () -> {
@@ -219,7 +227,7 @@ public class ReplyService extends AccessibilityService {
                 prefs.edit().putString("style", STYLES[next]).apply();
                 show(answer);
             });
-            button(box, "New reply in this style", () -> send(name, false));
+            button(box, "New options", () -> send(name, false));
             button(box, "Wrong name?", () -> askName());
         } else if (status.equals("confirm_contact")) {
             text(box, "New person: " + name + ". Start a memory for them?");
@@ -291,7 +299,7 @@ public class ReplyService extends AccessibilityService {
 
     private void done() {
         busy = false;
-        bubble.setText("Reply");
+        bubble.setText(FACE);
     }
 
     /** Errors go in a floating box, because Android can hide pop-up messages from this app. */
