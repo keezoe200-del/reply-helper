@@ -78,13 +78,22 @@
     </section>
 
     <section id="memory" role="tabpanel" hidden>
-      <p class="hint">Record your screen while slowly scrolling through one chat, then upload it here to teach the memory.</p>
-      <label class="file button">
+      <div class="label">Add to memory</div>
+      <p class="hint">Type what someone said and what you replied. It gets stored under their name so it isn’t lost.</p>
+      <input id="mem-name" type="text" maxlength="80" placeholder="Name (e.g. Amy)" aria-label="Person's name">
+      <textarea id="mem-they" rows="3" maxlength="5000" placeholder="They said…"></textarea>
+      <textarea id="mem-i" rows="3" maxlength="5000" placeholder="I replied…"></textarea>
+      <button id="mem-add" class="button">Save to memory</button>
+      <p id="memory-status" class="status" aria-live="polite"></p>
+
+      <div class="label" style="margin-top:16px;">Or teach from a recording</div>
+      <p class="hint">Record your screen while slowly scrolling through one chat, then upload it here.</p>
+      <label class="file button secondary">
         Upload screen recording
         <input id="recording" type="file" accept="video/*">
       </label>
-      <p id="memory-status" class="status" aria-live="polite"></p>
-      <div class="label">Saved people</div>
+
+      <div class="label" style="margin-top:16px;">Saved people</div>
       <div id="contacts"></div>
     </section>
   </main>
