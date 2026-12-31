@@ -13,6 +13,12 @@ import android.widget.Toast;
 
 public class MainActivity extends Activity {
     @Override
+    protected void onResume() {
+        super.onResume();
+        ReplyService.showAgain();
+    }
+
+    @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         SharedPreferences prefs = getSharedPreferences("settings", MODE_PRIVATE);

@@ -13,6 +13,7 @@ import android.view.Display;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.widget.Button;
@@ -35,6 +36,7 @@ import java.nio.charset.StandardCharsets;
 /** Floating button: one tap = one screenshot. Nothing is captured otherwise, and nothing is ever sent for you. */
 public class ReplyService extends AccessibilityService {
     private static final String[] STYLES = {"Sweet", "Flirty", "Playful", "Confident", "Casual"};
+    private static ReplyService running;
     private static final String FACE = "\uD83D\uDCAC"; // speech balloon emoji
     private final Handler main = new Handler(Looper.getMainLooper());
     private WindowManager windows;
@@ -74,12 +76,33 @@ public class ReplyService extends AccessibilityService {
                         windows.updateViewLayout(bubble, place);
                     }
                 } else if (e.getAction() == MotionEvent.ACTION_UP && !moved) {
-                    capture();
+                    if (e.getEventTime() - e.getDownTime() >= ViewConfiguration.getLongPressTimeout()) {
+                        hideMenu();
+                    } else {
+                        capture();
+                    }
                 }
                 return true;
             }
         });
         windows.addView(bubble, place);
+        running = this;
+    }
+
+    /** Brings a hidden button back. Called when the app is opened. */
+    static void showAgain() {
+        if (running != null && running.bubble != null) running.bubble.setVisibility(View.VISIBLE);
+    }
+
+    private void hideMenu() {
+        LinearLayout box = box();
+        text(box, "Hide the button? Open the Reply Button app to bring it back.");
+        button(box, "Hide button", () -> {
+            closePanel();
+            bubble.setVisibility(View.GONE);
+        });
+        button(box, "Cancel", this::closePanel);
+        open(box, false);
     }
 
     private WindowManager.LayoutParams params(int width, boolean typing) {
@@ -325,6 +348,7 @@ public class ReplyService extends AccessibilityService {
 
     @Override
     public void onDestroy() {
+        running = null;
         if (windows != null) {
             closePanel();
             if (bubble != null) windows.removeView(bubble);
