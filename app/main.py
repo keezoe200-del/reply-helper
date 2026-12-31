@@ -179,7 +179,6 @@ async def screen(
     if not seen["messages"]:
         raise HTTPException(422, "No messages found on that screen.")
 
-    # Always allow creating a new contact
     contact_id = memory.find(seen["app"], name) or memory.create(seen["app"] or "chat", name)
 
     saved = memory.history(contact_id)
@@ -225,7 +224,6 @@ async def learn_recording(
             memory.remember(contact_id, messages)
         return {"contact": name, "saved": len(messages), "skipped_screens": 0}
 
-    # Video path
     with tempfile.TemporaryDirectory() as folder:
         video = Path(folder) / "upload"
         size = 0
@@ -276,6 +274,15 @@ def add_memory(body: MemoryAddRequest):
 def list_contacts(archived: bool = False):
     memory.archive_inactive()
     return memory.contacts(include_archived=archived)
+
+
+@app.get("/api/contacts/{contact_id}/history")
+def contact_history(contact_id: int):
+    """Return the full saved conversation for a contact so it can be viewed."""
+    history = memory.history(contact_id)
+    if history is None:
+        raise HTTPException(404, "No such contact.")
+    return {"messages": history}
 
 
 @app.delete("/api/contacts/{contact_id}")
