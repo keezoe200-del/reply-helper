@@ -25,12 +25,16 @@
 
   <main>
     <section id="reply" role="tabpanel">
-      <label for="message">Their message</label>
-      <textarea id="message" rows="6" maxlength="5000" placeholder="Paste the message here"></textarea>
+      <div class="label">Read a conversation</div>
       <label class="file button secondary">
-        Upload screenshot
+        Upload screenshot of chat
         <input id="screenshot" type="file" accept="image/*">
       </label>
+      <p class="hint">Or paste the message below and tap Suggest.</p>
+
+      <label for="message">Their message</label>
+      <textarea id="message" rows="6" maxlength="5000" placeholder="Paste the message here"></textarea>
+
       <div class="label">Style</div>
       <div id="styles" class="chips">
         <button data-style="flirty">Flirty</button>
@@ -72,7 +76,7 @@
     </section>
 
     <section id="memory" role="tabpanel" hidden>
-      <p class="hint">Record your screen while slowly scrolling through one chat, then upload it here.</p>
+      <p class="hint">Record your screen while slowly scrolling through one chat, then upload it here to teach the memory.</p>
       <label class="file button">
         Upload screen recording
         <input id="recording" type="file" accept="video/*">
