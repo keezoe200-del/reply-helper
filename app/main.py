@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps
 from pydantic import BaseModel, Field
 
-from . import memory, providers, recording
+from . import memory, profile, providers, recording
 from .config import BASE_DIR, env
 
 MAX_UPLOAD = 10 * 1024 * 1024
@@ -72,6 +72,12 @@ class MemoryAddRequest(BaseModel):
     i_said: str = Field(default="", max_length=5000)
 
 
+class ProfileRequest(BaseModel):
+    likes: str = Field(default="", max_length=2000)
+    dislikes: str = Field(default="", max_length=2000)
+    notes: str = Field(default="", max_length=2000)
+
+
 @app.get("/health")
 def health():
     return {"ok": True}
@@ -80,6 +86,17 @@ def health():
 @app.get("/api/config")
 def config():
     return {"giphyKey": env("GIPHY_API_KEY"), "giphyRating": env("GIPHY_RATING", "pg-13")}
+
+
+@app.get("/api/profile")
+def get_profile():
+    return profile.load()
+
+
+@app.post("/api/profile")
+def save_profile(body: ProfileRequest):
+    profile.save(body.likes, body.dislikes, body.notes)
+    return {"ok": True}
 
 
 @app.post("/api/admin/restart")
@@ -211,7 +228,6 @@ async def learn_recording(file: UploadFile = File(...), contact_name: str = Form
 
 @app.post("/api/memory/add")
 def add_memory(body: MemoryAddRequest):
-    """Manually add what someone said and/or what you replied."""
     name = body.name.strip()
     if not name:
         raise HTTPException(400, "Need a name.")
