@@ -64,6 +64,33 @@ $$("#styles button").forEach((chip) => {
   });
 });
 
+function showOptions(options, contact) {
+  const box = $("#options");
+  box.innerHTML = "";
+  if (!options || !options.length) return;
+  const labels = ["A", "B", "C"];
+  options.forEach((text, i) => {
+    const div = document.createElement("div");
+    div.className = "option";
+    div.innerHTML = `<div><strong>${labels[i] || (i + 1)})</strong> ${text}</div>`;
+    const btn = document.createElement("button");
+    btn.className = "button";
+    btn.textContent = "Copy";
+    btn.onclick = async () => {
+      try {
+        await copy(text);
+        btn.textContent = "Copied ✓";
+        setTimeout(() => (btn.textContent = "Copy"), 1500);
+      } catch {
+        status("#reply-status", "Couldn't copy. Select the text and copy it manually.", true);
+      }
+    };
+    div.append(btn);
+    box.append(div);
+  });
+  status("#reply-status", contact ? `Replies for ${contact}` : "");
+}
+
 async function sendScreenImage(file) {
   const form = new FormData();
   form.append("file", file);
@@ -75,7 +102,7 @@ async function sendScreenImage(file) {
     form.set("contact_name", name);
     form.set("confirm_new", "true");
     const again = await api("/api/screen", { method: "POST", body: form });
-    showReply(again.reply, again.contact);
+    showOptions(again.options, again.contact);
   } else if (result.status === "confirm_contact") {
     if (!confirm(`Is this ${result.contact}?`)) {
       const name = prompt("Enter the correct name:");
@@ -83,14 +110,14 @@ async function sendScreenImage(file) {
       form.set("contact_name", name);
       form.set("confirm_new", "true");
       const again = await api("/api/screen", { method: "POST", body: form });
-      showReply(again.reply, again.contact);
+      showOptions(again.options, again.contact);
     } else {
       form.set("confirm_new", "true");
       const again = await api("/api/screen", { method: "POST", body: form });
-      showReply(again.reply, again.contact);
+      showOptions(again.options, again.contact);
     }
   } else {
-    showReply(result.reply, result.contact);
+    showOptions(result.options, result.contact);
   }
 }
 
@@ -140,30 +167,14 @@ $("#screenshot").addEventListener("change", async (event) => {
   input.value = "";
 });
 
-function showReply(reply, contact) {
-  $("#reply-text").value = reply;
-  $("#result").hidden = false;
-  status("#reply-status", contact ? `Reply for ${contact}` : "");
-}
-
 $("#suggest").addEventListener("click", () => {
   const message = $("#message").value.trim();
   if (!message) return status("#reply-status", "Paste a message first.", true);
   busy($("#suggest"), "#reply-status", "Thinking…", async () => {
-    $("#result").hidden = true;
-    const { reply } = await postJson("/api/reply", { message, style });
-    showReply(reply);
+    $("#options").innerHTML = "";
+    const { options } = await postJson("/api/reply", { message, style });
+    showOptions(options);
   });
-});
-
-$("#copy").addEventListener("click", async () => {
-  try {
-    await copy($("#reply-text").value);
-    $("#copy").textContent = "Copied ✓";
-    setTimeout(() => ($("#copy").textContent = "Copy Reply"), 1500);
-  } catch {
-    status("#reply-status", "Couldn't copy. Select the text and copy it manually.", true);
-  }
 });
 
 // Image generation
