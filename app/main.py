@@ -199,7 +199,34 @@ MAX_VIDEO = 100 * 1024 * 1024
 
 
 @app.post("/api/recording")
-async def learn_recording(file: UploadFile = File(...), contact_name: str = Form("", max_length=80)):
+async def learn_recording(
+    file: UploadFile = File(...),
+    contact_name: str = Form("", max_length=80),
+):
+    """Accept a screenshot (image) or a screen recording (video) and store it in memory."""
+    content_type = (file.content_type or "").lower()
+    is_image = content_type.startswith("image/")
+
+    if is_image:
+        data = await file.read(MAX_UPLOAD + 1)
+        if len(data) > MAX_UPLOAD:
+            raise HTTPException(413, "That image is over 10 MB.")
+        try:
+            with Image.open(io.BytesIO(data)) as picture:
+                mime = Image.MIME[picture.format]
+        except (OSError, KeyError, Image.DecompressionBombError):
+            raise HTTPException(400, "Couldn't read that image.")
+        seen = await providers.read_screen(data, mime)
+        name = contact_name.strip() or seen["contact"]
+        if not name:
+            raise HTTPException(422, "Couldn't find a name. Enter the person's name in the form above first.")
+        if not seen["messages"]:
+            raise HTTPException(422, "No messages found on that screenshot.")
+        contact_id = memory.create(seen["app"] or "chat", name)
+        memory.remember(contact_id, seen["messages"])
+        return {"contact": name, "saved": len(seen["messages"]), "skipped_screens": 0}
+
+    # Video path
     with tempfile.TemporaryDirectory() as folder:
         video = Path(folder) / "upload"
         size = 0
