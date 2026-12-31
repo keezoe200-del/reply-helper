@@ -13,6 +13,10 @@
   <link rel="apple-touch-icon" href="/icons/icon-180.png">
   <link rel="icon" href="/icons/icon-192.png">
   <link rel="stylesheet" href="/style.css">
+  <style>
+    .option { background:var(--card); border-radius:12px; padding:12px; margin-bottom:10px; display:flex; flex-direction:column; gap:8px; }
+    .option button { align-self:flex-end; }
+  </style>
 </head>
 <body>
   <nav role="tablist">
@@ -52,10 +56,7 @@
       </div>
       <button id="suggest" class="button">Suggest a reply</button>
       <p id="reply-status" class="status" aria-live="polite"></p>
-      <div id="result" hidden>
-        <textarea id="reply-text" rows="5" aria-label="Suggested reply"></textarea>
-        <button id="copy" class="button big">Copy Reply</button>
-      </div>
+      <div id="options"></div>
     </section>
 
     <section id="image" role="tabpanel" hidden>
