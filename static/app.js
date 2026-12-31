@@ -234,13 +234,45 @@ function addGif(gif) {
 async function loadContacts() {
   try {
     const list = await api("/api/contacts");
-    $("#contacts").replaceChildren(...list.map((contact) => {
+    const container = $("#contacts");
+    container.innerHTML = "";
+    list.forEach((contact) => {
       const row = document.createElement("div");
-      const name = document.createElement("span");
-      name.textContent = contact.app ? `${contact.name} (${contact.app})` : contact.name;
+      row.className = "contact-row";
+      const nameBtn = document.createElement("button");
+      nameBtn.textContent = contact.app ? `${contact.name} (${contact.app})` : contact.name;
+      nameBtn.style.fontWeight = "500";
+      const historyDiv = document.createElement("div");
+      historyDiv.className = "history";
+      historyDiv.hidden = true;
+      nameBtn.onclick = async () => {
+        if (!historyDiv.hidden) {
+          historyDiv.hidden = true;
+          return;
+        }
+        historyDiv.hidden = false;
+        historyDiv.innerHTML = "<div style='color:#888;'>Loading…</div>";
+        try {
+          const data = await api(`/api/contacts/${contact.id}/history`);
+          historyDiv.innerHTML = "";
+          if (!data.messages || !data.messages.length) {
+            historyDiv.innerHTML = "<div style='color:#888;'>Nothing saved yet.</div>";
+            return;
+          }
+          data.messages.forEach((m) => {
+            const msg = document.createElement("div");
+            msg.className = "msg";
+            msg.innerHTML = `<div class="from">${m.from}</div><div>${m.text}</div>`;
+            historyDiv.append(msg);
+          });
+        } catch (err) {
+          historyDiv.innerHTML = `<div style='color:#f66;'>${err.message}</div>`;
+        }
+      };
       const forget = document.createElement("button");
       forget.textContent = "Forget";
-      forget.addEventListener("click", async () => {
+      forget.onclick = async (e) => {
+        e.stopPropagation();
         if (!window.confirm(`Delete everything saved for ${contact.name}?`)) return;
         try {
           await api(`/api/contacts/${contact.id}`, { method: "DELETE" });
@@ -248,10 +280,10 @@ async function loadContacts() {
         } catch (error) {
           status("#memory-status", error.message, true);
         }
-      });
-      row.append(name, forget);
-      return row;
-    }));
+      };
+      row.append(nameBtn, forget);
+      container.append(row, historyDiv);
+    });
   } catch (error) {
     status("#memory-status", error.message, true);
   }
