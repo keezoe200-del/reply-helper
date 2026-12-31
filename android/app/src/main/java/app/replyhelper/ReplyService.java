@@ -13,7 +13,6 @@ import android.view.Display;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.widget.Button;
@@ -76,12 +75,12 @@ public class ReplyService extends AccessibilityService {
                         windows.updateViewLayout(bubble, place);
                     }
                 } else if (e.getAction() == MotionEvent.ACTION_UP && !moved) {
-                    if (e.getEventTime() - e.getDownTime() >= ViewConfiguration.getLongPressTimeout()) {
-                        hideMenu();
-                    } else if (panel != null) {
+                    if (panel != null) {
                         closePanel();
+                    } else if (busy) {
+                        capture(); // shows the "still working" message
                     } else {
-                        capture();
+                        menu();
                     }
                 }
                 return true;
@@ -96,14 +95,13 @@ public class ReplyService extends AccessibilityService {
         if (running != null && running.bubble != null) running.bubble.setVisibility(View.VISIBLE);
     }
 
-    private void hideMenu() {
+    private void menu() {
         LinearLayout box = box();
-        text(box, "Hide the button? Open the Reply Button app to bring it back.");
-        button(box, "Hide button", () -> {
+        button(box, "Read chat and draft reply", this::capture);
+        button(box, "Hide button (open Reply Button app to bring it back)", () -> {
             closePanel();
             bubble.setVisibility(View.GONE);
         });
-        button(box, "Cancel", this::closePanel);
         open(box, false);
     }
 
