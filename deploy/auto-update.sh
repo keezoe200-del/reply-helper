@@ -1,0 +1,38 @@
+#!/bin/bash
+# Installed to /usr/local/sbin/reply-helper-update and run by a systemd timer (as root).
+# Applies new commits on main; goes back to the old version if the app stops answering.
+set -u
+APP=${APP_DIR:-/opt/reply-helper}
+STATE=${STATE_DIR:-/var/lib/reply-helper-update}
+HEALTH=${HEALTH_URL:-http://127.0.0.1:8000/health}
+SELF=${SELF_PATH:-/usr/local/sbin/reply-helper-update}
+mkdir -p "$STATE"
+cd "$APP" || exit 1
+
+git fetch -q origin main || exit 1
+old=$(git rev-parse HEAD)
+new=$(git rev-parse origin/main)
+[ "$old" = "$new" ] && exit 0
+[ "$new" = "$(cat "$STATE/bad" 2>/dev/null)" ] && exit 0   # this version already failed
+
+apply() {
+    git reset -q --hard "$1" &&
+    .venv/bin/pip install -q -r requirements.txt &&
+    chmod -R a+rX app static &&
+    systemctl restart reply-helper || return 1
+    for _ in $(seq 1 30); do
+        sleep 2
+        curl -fs "$HEALTH" >/dev/null && return 0
+    done
+    return 1
+}
+
+if apply "$new"; then
+    [ -f deploy/auto-update.sh ] && install -m 755 deploy/auto-update.sh "$SELF"
+    echo "Updated to $new"
+else
+    echo "$new" > "$STATE/bad"
+    echo "Update $new failed, going back to $old"
+    apply "$old"
+    exit 1
+fi

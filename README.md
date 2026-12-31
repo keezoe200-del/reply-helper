@@ -113,6 +113,11 @@ Visit `https://your-domain`.
 
 The home screen version may ask for the password again.
 
+## Automatic updates
+
+Run once on the server: `cd /opt/reply-helper && git pull && bash deploy/setup-auto-update.sh`.
+New commits on `main` then go live within about 5 minutes, so protect your GitHub account.
+
 ## Maintenance
 
 - After editing `.env` or code: `systemctl restart reply-helper`
