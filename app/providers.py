@@ -118,6 +118,29 @@ async def generate_reply(message: str, style: str, earlier: list[dict] | None = 
     return options
 
 
+async def get_balance() -> dict:
+    """DeepSeek account balance. The key is only ever sent to DeepSeek's own address."""
+    key = env("AI_API_KEY")
+    if not key or not env("AI_API_URL").startswith("https://api.deepseek.com/"):
+        raise ProviderError("Balance is only available with DeepSeek.", 503)
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            response = await client.get(
+                "https://api.deepseek.com/user/balance", headers={"Authorization": f"Bearer {key}"}
+            )
+        response.raise_for_status()
+        data = response.json()
+        return {
+            "available": bool(data["is_available"]),
+            "balances": [
+                {"currency": str(b["currency"]), "total": float(b["total_balance"])}
+                for b in data["balance_infos"]
+            ],
+        }
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        raise ProviderError("Couldn't check the DeepSeek balance.")
+
+
 async def generate_image(prompt: str) -> str:
     url, key, model = env("IMAGE_API_URL"), env("IMAGE_API_KEY"), env("IMAGE_MODEL")
     if not url:

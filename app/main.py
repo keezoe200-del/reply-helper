@@ -88,6 +88,11 @@ def config():
     return {"giphyKey": env("GIPHY_API_KEY"), "giphyRating": env("GIPHY_RATING", "pg-13")}
 
 
+@app.get("/api/balance")
+async def balance():
+    return await providers.get_balance()
+
+
 @app.get("/api/profile")
 def get_profile():
     return profile.load()
