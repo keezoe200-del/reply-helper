@@ -78,6 +78,8 @@ public class ReplyService extends AccessibilityService {
                 } else if (e.getAction() == MotionEvent.ACTION_UP && !moved) {
                     if (e.getEventTime() - e.getDownTime() >= ViewConfiguration.getLongPressTimeout()) {
                         hideMenu();
+                    } else if (panel != null) {
+                        closePanel();
                     } else {
                         capture();
                     }
@@ -260,7 +262,6 @@ public class ReplyService extends AccessibilityService {
             askName();
             return;
         }
-        button(box, "Close", this::closePanel);
         open(box, false);
     }
 
@@ -275,7 +276,6 @@ public class ReplyService extends AccessibilityService {
             String name = input.getText().toString().replaceAll("[\\r\\n]", " ").trim();
             if (!name.isEmpty()) send(name, false);
         });
-        button(box, "Close", this::closePanel);
         open(box, true);
     }
 
@@ -305,6 +305,10 @@ public class ReplyService extends AccessibilityService {
 
     private void open(LinearLayout box, boolean typing) {
         closePanel();
+        Button close = new Button(this);
+        close.setText("\u2715 Close");
+        close.setOnClickListener(v -> closePanel());
+        box.addView(close, 0);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(box);
         WindowManager.LayoutParams place = params(WindowManager.LayoutParams.MATCH_PARENT, typing);
@@ -329,7 +333,6 @@ public class ReplyService extends AccessibilityService {
     private void fail(String message) {
         LinearLayout box = box();
         text(box, message);
-        button(box, "Close", this::closePanel);
         open(box, false);
     }
 
