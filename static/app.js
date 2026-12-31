@@ -24,7 +24,6 @@ async function copy(text) {
     await navigator.clipboard.writeText(text);
     return;
   }
-  // Fallback for plain http (e.g. testing by IP address).
   const box = document.createElement("textarea");
   box.value = text;
   box.readOnly = true;
@@ -38,7 +37,6 @@ async function copy(text) {
   if (!ok) throw new Error("copy failed");
 }
 
-// Disables a button while its request is running.
 async function busy(button, statusId, working, task) {
   button.disabled = true;
   status(statusId, working);
@@ -66,20 +64,48 @@ $$("#styles button").forEach((chip) => {
   });
 });
 
+// Screenshot of a conversation → full screen read that uses contact memory
 $("#screenshot").addEventListener("change", async (event) => {
   const input = event.target;
   const file = input.files[0];
   if (!file) return;
   const form = new FormData();
   form.append("file", file);
-  await busy($("#suggest"), "#reply-status", "Reading screenshot…", async () => {
-    const { text } = await api("/api/ocr", { method: "POST", body: form });
-    if (!text) throw new Error("No text found in that image.");
-    $("#message").value = text.slice(0, 5000);
-    status("#reply-status", "Check the text above, delete anything extra, then tap Suggest.");
+  form.append("style", style);
+  await busy($("#suggest"), "#reply-status", "Reading conversation…", async () => {
+    const result = await api("/api/screen", { method: "POST", body: form });
+    if (result.status === "need_name") {
+      const name = prompt("Whose chat is this?");
+      if (!name) throw new Error("Need a name to continue.");
+      form.set("contact_name", name);
+      form.set("confirm_new", "true");
+      const again = await api("/api/screen", { method: "POST", body: form });
+      showReply(again.reply, again.contact);
+    } else if (result.status === "confirm_contact") {
+      if (!confirm(`Is this ${result.contact}?`)) {
+        const name = prompt("Enter the correct name:");
+        if (!name) throw new Error("Need a name to continue.");
+        form.set("contact_name", name);
+        form.set("confirm_new", "true");
+        const again = await api("/api/screen", { method: "POST", body: form });
+        showReply(again.reply, again.contact);
+      } else {
+        form.set("confirm_new", "true");
+        const again = await api("/api/screen", { method: "POST", body: form });
+        showReply(again.reply, again.contact);
+      }
+    } else {
+      showReply(result.reply, result.contact);
+    }
   });
   input.value = "";
 });
+
+function showReply(reply, contact) {
+  $("#reply-text").value = reply;
+  $("#result").hidden = false;
+  status("#reply-status", contact ? `Reply for ${contact}` : "");
+}
 
 $("#suggest").addEventListener("click", () => {
   const message = $("#message").value.trim();
@@ -87,9 +113,7 @@ $("#suggest").addEventListener("click", () => {
   busy($("#suggest"), "#reply-status", "Thinking…", async () => {
     $("#result").hidden = true;
     const { reply } = await postJson("/api/reply", { message, style });
-    $("#reply-text").value = reply;
-    $("#result").hidden = false;
-    status("#reply-status", "");
+    showReply(reply);
   });
 });
 
@@ -118,7 +142,7 @@ $("#generate").addEventListener("click", () => {
   });
 });
 
-// GIFs: searched straight from the browser, as Giphy requires.
+// GIFs
 let latestSearch = 0;
 $("#gif-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -166,7 +190,7 @@ function addGif(gif) {
   $("#grid").append(button);
 }
 
-// Memory
+// Memory tab (separate — for teaching and managing people)
 async function loadContacts() {
   try {
     const list = await api("/api/contacts");
