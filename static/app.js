@@ -326,20 +326,3 @@ $("#recording").addEventListener("change", async (event) => {
   input.value = "";
   input.disabled = false;
 });
-
-// DeepSeek credit line at the top of the page; refreshed whenever the page comes back into view.
-async function showBalance() {
-  const line = document.getElementById("balance");
-  try {
-    const response = await fetch("/api/balance");
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.detail || "Couldn't check the balance.");
-    const amounts = data.balances.map((b) => `${b.total.toFixed(2)} ${b.currency}`).join(", ");
-    const low = !data.available || data.balances.every((b) => b.total < (b.currency === "CNY" ? 7 : 1));
-    line.textContent = `${low ? "⚠️ Low DeepSeek balance" : "DeepSeek balance"}: ${amounts}`;
-  } catch (error) {
-    line.textContent = error.message;
-  }
-}
-showBalance();
-document.addEventListener("visibilitychange", () => { if (!document.hidden) showBalance(); });

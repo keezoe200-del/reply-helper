@@ -29,6 +29,8 @@
       <div class="row"><span>Status</span><span id="status">checking…</span></div>
       <div class="row"><span>AI configured</span><span id="ai">…</span></div>
       <div class="row"><span>Image AI</span><span id="image">…</span></div>
+      <div class="row"><span>DeepSeek balance</span><span id="balance">checking…</span></div>
+      <a href="https://platform.deepseek.com/usage" target="_blank" rel="noopener" style="color:#8b7cf6">See usage and top up</a>
     </div>
 
     <div class="label">About me</div>
@@ -71,7 +73,8 @@
         const actions = isArchived
           ? `<button class="restore" data-id="${c.id}">Restore</button><button class="del" data-id="${c.id}">Delete forever</button>`
           : `<button class="del" data-id="${c.id}">Delete forever</button>`;
-        div.innerHTML = `<span>${c.app} · ${c.name}</span><span>${actions}</span>`;
+        div.innerHTML = `<span></span><span>${actions}</span>`;
+        div.querySelector('span').textContent = `${c.app} · ${c.name}`;
         div.querySelectorAll('button').forEach(btn => {
           btn.onclick = async () => {
             const id = btn.dataset.id;
@@ -122,6 +125,20 @@
       }
     };
 
+    async function loadBalance() {
+      const line = document.getElementById('balance');
+      try {
+        const response = await fetch('/api/balance');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || 'Could not check.');
+        const amounts = data.balances.map((b) => `${b.total.toFixed(2)} ${b.currency}`).join(', ');
+        const low = !data.available || data.balances.every((b) => b.total < (b.currency === 'CNY' ? 7 : 1));
+        line.textContent = (low ? '⚠️ Low: ' : '') + amounts;
+      } catch (error) {
+        line.textContent = error.message;
+      }
+    }
+
     async function load() {
       try {
         const health = await fetch('/health').then(r => r.json());
@@ -138,6 +155,7 @@
       }
 
       loadProfile();
+      loadBalance();
 
       try {
         const active = await fetch('/api/contacts').then(r => r.json());
