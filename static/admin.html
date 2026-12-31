@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1014">
+  <title>Admin · Reply Helper</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .card { background:var(--card); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:8px; }
+    .row { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+    .danger { background:#3a1f1f; color:#ff8a8a; }
+    #log { font-family:ui-monospace,monospace; font-size:13px; white-space:pre-wrap; background:var(--card); border-radius:12px; padding:12px; min-height:60px; }
+  </style>
+</head>
+<body>
+  <nav>
+    <button onclick="location.href='/'" style="max-width:none;">← Back to app</button>
+  </nav>
+  <main>
+    <h1 style="font-size:20px;margin:0 0 8px;">Admin</h1>
+
+    <div class="card">
+      <div class="row"><span>Status</span><span id="status">checking…</span></div>
+      <div class="row"><span>AI configured</span><span id="ai">…</span></div>
+      <div class="row"><span>Image AI</span><span id="image">…</span></div>
+    </div>
+
+    <div class="label">Saved contacts</div>
+    <div id="contacts"></div>
+
+    <button id="restart" class="button danger">Restart service</button>
+    <p class="hint">Restarts the app on the server. The page will reload when it's back.</p>
+
+    <div class="label">Log</div>
+    <div id="log"></div>
+  </main>
+
+  <script>
+    const log = (msg) => {
+      const el = document.getElementById('log');
+      el.textContent = new Date().toLocaleTimeString() + '  ' + msg + '\n' + el.textContent;
+    };
+
+    async function load() {
+      try {
+        const health = await fetch('/health').then(r => r.json());
+        document.getElementById('status').textContent = health.ok ? 'ok' : 'problem';
+      } catch {
+        document.getElementById('status').textContent = 'offline';
+      }
+
+      try {
+        const cfg = await fetch('/api/config').then(r => r.json());
+        document.getElementById('ai').textContent = cfg.giphyKey ? 'yes' : 'no (Giphy only)';
+      } catch {
+        document.getElementById('ai').textContent = '—';
+      }
+
+      // Contacts
+      const box = document.getElementById('contacts');
+      box.innerHTML = '';
+      try {
+        const contacts = await fetch('/api/contacts').then(r => r.json());
+        if (!contacts.length) {
+          box.innerHTML = '<p class="hint">No saved contacts.</p>';
+        } else {
+          contacts.forEach(c => {
+            const div = document.createElement('div');
+            div.innerHTML = `<span>${c.app} · ${c.name}</span><button data-id="${c.id}">Delete</button>`;
+            div.querySelector('button').onclick = async () => {
+              if (!confirm('Delete ' + c.name + '?')) return;
+              await fetch('/api/contacts/' + c.id, { method: 'DELETE' });
+              load();
+            };
+            box.appendChild(div);
+          });
+        }
+      } catch (e) {
+        box.innerHTML = '<p class="status error">Could not load contacts.</p>';
+      }
+    }
+
+    document.getElementById('restart').onclick = async () => {
+      if (!confirm('Restart the app on the server?')) return;
+      log('Sending restart…');
+      try {
+        const r = await fetch('/api/admin/restart', { method: 'POST' });
+        if (r.ok) {
+          log('Restart requested. Reloading in a few seconds…');
+          setTimeout(() => location.reload(), 4000);
+        } else {
+          log('Restart failed: ' + (await r.text()));
+        }
+      } catch (e) {
+        log('Restart request failed: ' + e);
+      }
+    };
+
+    load();
+  </script>
+</body>
+</html>
