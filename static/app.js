@@ -229,7 +229,7 @@ function addGif(gif) {
   $("#grid").append(button);
 }
 
-// Memory tab (separate — for teaching and managing people)
+// Memory tab
 async function loadContacts() {
   try {
     const list = await api("/api/contacts");
@@ -256,6 +256,21 @@ async function loadContacts() {
   }
 }
 $('[data-tab="memory"]').addEventListener("click", loadContacts);
+
+$("#mem-add").addEventListener("click", () => {
+  const name = $("#mem-name").value.trim();
+  const they = $("#mem-they").value.trim();
+  const me = $("#mem-i").value.trim();
+  if (!name) return status("#memory-status", "Enter a name first.", true);
+  if (!they && !me) return status("#memory-status", "Add what they said or what you replied.", true);
+  busy($("#mem-add"), "#memory-status", "Saving…", async () => {
+    const result = await postJson("/api/memory/add", { name, they_said: they, i_said: me });
+    status("#memory-status", `Saved for ${result.contact}.`);
+    $("#mem-they").value = "";
+    $("#mem-i").value = "";
+    loadContacts();
+  });
+});
 
 $("#recording").addEventListener("change", async (event) => {
   const input = event.target;
