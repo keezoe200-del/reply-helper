@@ -64,39 +64,69 @@ $$("#styles button").forEach((chip) => {
   });
 });
 
-// Screenshot of a conversation → full screen read that uses contact memory
-$("#screenshot").addEventListener("change", async (event) => {
-  const input = event.target;
-  const file = input.files[0];
-  if (!file) return;
+async function sendScreenImage(file) {
   const form = new FormData();
   form.append("file", file);
   form.append("style", style);
-  await busy($("#suggest"), "#reply-status", "Reading conversation…", async () => {
-    const result = await api("/api/screen", { method: "POST", body: form });
-    if (result.status === "need_name") {
-      const name = prompt("Whose chat is this?");
+  const result = await api("/api/screen", { method: "POST", body: form });
+  if (result.status === "need_name") {
+    const name = prompt("Whose chat is this?");
+    if (!name) throw new Error("Need a name to continue.");
+    form.set("contact_name", name);
+    form.set("confirm_new", "true");
+    const again = await api("/api/screen", { method: "POST", body: form });
+    showReply(again.reply, again.contact);
+  } else if (result.status === "confirm_contact") {
+    if (!confirm(`Is this ${result.contact}?`)) {
+      const name = prompt("Enter the correct name:");
       if (!name) throw new Error("Need a name to continue.");
       form.set("contact_name", name);
       form.set("confirm_new", "true");
       const again = await api("/api/screen", { method: "POST", body: form });
       showReply(again.reply, again.contact);
-    } else if (result.status === "confirm_contact") {
-      if (!confirm(`Is this ${result.contact}?`)) {
-        const name = prompt("Enter the correct name:");
-        if (!name) throw new Error("Need a name to continue.");
-        form.set("contact_name", name);
-        form.set("confirm_new", "true");
-        const again = await api("/api/screen", { method: "POST", body: form });
-        showReply(again.reply, again.contact);
-      } else {
-        form.set("confirm_new", "true");
-        const again = await api("/api/screen", { method: "POST", body: form });
-        showReply(again.reply, again.contact);
-      }
     } else {
-      showReply(result.reply, result.contact);
+      form.set("confirm_new", "true");
+      const again = await api("/api/screen", { method: "POST", body: form });
+      showReply(again.reply, again.contact);
     }
+  } else {
+    showReply(result.reply, result.contact);
+  }
+}
+
+// Share screen → capture a frame → read and reply
+$("#share-screen").addEventListener("click", () => {
+  busy($("#share-screen"), "#reply-status", "Waiting for screen share…", async () => {
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      throw new Error("Screen sharing isn't available on this browser. Try uploading a screenshot instead.");
+    }
+    const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+    status("#reply-status", "Capturing screen…");
+    const video = document.createElement("video");
+    video.srcObject = stream;
+    await video.play();
+    // Give the stream a moment to settle
+    await new Promise((r) => setTimeout(r, 600));
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+    stream.getTracks().forEach((t) => t.stop());
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    if (!blob) throw new Error("Couldn't capture the screen.");
+    const file = new File([blob], "screen.jpg", { type: "image/jpeg" });
+    status("#reply-status", "Reading conversation…");
+    await sendScreenImage(file);
+  });
+});
+
+// Screenshot of a conversation → full screen read that uses contact memory
+$("#screenshot").addEventListener("change", async (event) => {
+  const input = event.target;
+  const file = input.files[0];
+  if (!file) return;
+  await busy($("#suggest"), "#reply-status", "Reading conversation…", async () => {
+    await sendScreenImage(file);
   });
   input.value = "";
 });
