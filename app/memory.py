@@ -30,7 +30,6 @@ def _connect() -> sqlite3.Connection:
             contact_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
             position INTEGER NOT NULL, sender TEXT NOT NULL, text TEXT NOT NULL);
     """)
-    # Add columns if they don't exist (for existing databases)
     try:
         db.execute("ALTER TABLE contacts ADD COLUMN last_seen TEXT")
     except sqlite3.OperationalError:
@@ -71,7 +70,6 @@ def create(app: str, name: str) -> int:
 
 
 def touch(contact_id: int) -> None:
-    """Mark the contact as recently active and un-archive if needed."""
     with closing(_connect()) as db:
         db.execute("UPDATE contacts SET last_seen=?, archived=0 WHERE id=?", (_now(), contact_id))
 
@@ -84,7 +82,6 @@ def history(contact_id: int) -> list[dict]:
 
 
 def merge(old: list[dict], new: list[dict]) -> list[dict]:
-    """Stitch a screenful into saved history, whether it is newer or scrolled-up older."""
     a = [(m["from"], normalize(m["text"])) for m in old]
     b = [(m["from"], normalize(m["text"])) for m in new]
     i, j, n = SequenceMatcher(None, a, b, autojunk=False).find_longest_match()
@@ -110,6 +107,20 @@ def remember(contact_id: int, screen: list[dict]) -> None:
         db.execute("COMMIT")
 
 
+def append(contact_id: int, messages: list[dict]) -> None:
+    """Append messages to the end of a contact's history (for manual entry)."""
+    if not messages:
+        return
+    with closing(_connect()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        last = db.execute("SELECT MAX(position) FROM messages WHERE contact_id=?", (contact_id,)).fetchone()[0]
+        start = (last + 1) if last is not None else 0
+        db.executemany("INSERT INTO messages VALUES(?,?,?,?)",
+                       [(contact_id, start + i, m["from"], m["text"]) for i, m in enumerate(messages)])
+        db.execute("UPDATE contacts SET last_seen=?, archived=0 WHERE id=?", (_now(), contact_id))
+        db.execute("COMMIT")
+
+
 def contacts(include_archived: bool = False) -> list[dict]:
     with closing(_connect()) as db:
         if include_archived:
@@ -127,7 +138,6 @@ def contacts(include_archived: bool = False) -> list[dict]:
 
 
 def archive_inactive() -> int:
-    """Soft-archive contacts that haven't been seen in ARCHIVE_DAYS. Returns count archived."""
     cutoff = (datetime.now(timezone.utc) - timedelta(days=ARCHIVE_DAYS)).isoformat(timespec="seconds")
     with closing(_connect()) as db:
         cur = db.execute(
@@ -138,12 +148,10 @@ def archive_inactive() -> int:
 
 
 def forget(contact_id: int) -> bool:
-    """Permanently delete a contact and all their messages."""
     with closing(_connect()) as db:
         return db.execute("DELETE FROM contacts WHERE id=?", (contact_id,)).rowcount > 0
 
 
 def restore(contact_id: int) -> bool:
-    """Un-archive a contact."""
     with closing(_connect()) as db:
         return db.execute("UPDATE contacts SET archived=0 WHERE id=?", (contact_id,)).rowcount > 0
