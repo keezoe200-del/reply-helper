@@ -88,30 +88,46 @@ public class ReplyService extends AccessibilityService {
     }
 
     private void capture() {
-        if (busy) return;
+        if (busy) {
+            fail("Still working on the last one. Wait a moment.");
+            return;
+        }
         busy = true;
         closePanel();
         bubble.setVisibility(View.INVISIBLE); // keep our own button out of the picture
-        main.postDelayed(() -> takeScreenshot(Display.DEFAULT_DISPLAY, getMainExecutor(), new TakeScreenshotCallback() {
+        main.postDelayed(() -> {
+            try {
+                takeScreenshot(Display.DEFAULT_DISPLAY, getMainExecutor(), new TakeScreenshotCallback() {
             @Override
             public void onSuccess(ScreenshotResult result) {
                 bubble.setVisibility(View.VISIBLE);
-                Bitmap hardware = Bitmap.wrapHardwareBuffer(result.getHardwareBuffer(), result.getColorSpace());
-                Bitmap copy = hardware.copy(Bitmap.Config.ARGB_8888, false);
-                result.getHardwareBuffer().close();
-                ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
-                copy.compress(Bitmap.CompressFormat.JPEG, 85, jpeg);
-                shot = jpeg.toByteArray();
-                send("", false);
+                try {
+                    Bitmap hardware = Bitmap.wrapHardwareBuffer(result.getHardwareBuffer(), result.getColorSpace());
+                    Bitmap copy = hardware.copy(Bitmap.Config.ARGB_8888, false);
+                    result.getHardwareBuffer().close();
+                    ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
+                    copy.compress(Bitmap.CompressFormat.JPEG, 85, jpeg);
+                    shot = jpeg.toByteArray();
+                    send("", false);
+                } catch (Exception e) {
+                    done();
+                    fail("Screenshot problem: " + e);
+                }
             }
 
             @Override
             public void onFailure(int code) {
                 bubble.setVisibility(View.VISIBLE);
                 busy = false;
-                toast("Couldn't capture this screen. Some apps block screenshots.");
+                fail("Couldn't capture this screen (code " + code + "). Some apps block screenshots.");
             }
-        }), 200);
+        });
+            } catch (Exception e) {
+                bubble.setVisibility(View.VISIBLE);
+                busy = false;
+                fail("Screenshot problem: " + e);
+            }
+        }, 500);
     }
 
     private void send(String name, boolean confirmNew) {
@@ -128,7 +144,7 @@ public class ReplyService extends AccessibilityService {
             } catch (Exception e) {
                 main.post(() -> {
                     done();
-                    toast(e.getMessage() == null ? "Something went wrong." : e.getMessage());
+                    fail(e.getMessage() == null ? "Something went wrong." : e.getMessage());
                 });
             }
         }).start();
@@ -276,6 +292,14 @@ public class ReplyService extends AccessibilityService {
     private void done() {
         busy = false;
         bubble.setText("Reply");
+    }
+
+    /** Errors go in a floating box, because Android can hide pop-up messages from this app. */
+    private void fail(String message) {
+        LinearLayout box = box();
+        text(box, message);
+        button(box, "Close", this::closePanel);
+        open(box, false);
     }
 
     private void toast(String message) {
