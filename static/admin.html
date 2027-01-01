@@ -154,6 +154,21 @@
       return response.json();
     }
 
+    // Changes newer than the running version (newest first).
+    const pending = (v) => {
+      const i = (v.changes || []).findIndex((c) => c.id === v.current);
+      return i < 0 ? (v.changes || []) : v.changes.slice(0, i);
+    };
+    const list = (changes) => changes.map((c) => '\n   • ' + c.title).join('');
+
+    function showLastUpdate() {
+      try {
+        const done = localStorage.getItem('lastUpdate');
+        if (done) log('Updated. What changed:' + done);
+        localStorage.removeItem('lastUpdate');
+      } catch { /* storage unavailable */ }
+    }
+
     async function checkVersion() {
       const line = document.getElementById('version');
       const button = document.getElementById('update');
@@ -162,6 +177,8 @@
         const newer = v.latest && v.current !== v.latest;
         line.textContent = !v.latest ? 'Could not check' : newer ? 'Update available' : 'Up to date ✅';
         button.hidden = !newer;
+        if (newer) log('Waiting to be installed:' + list(pending(v)));
+        else if (v.changes && v.changes.length) log('Latest changes:' + list(v.changes.slice(0, 5)));
         button.disabled = false;
       } catch {
         line.textContent = 'Could not check';
@@ -174,13 +191,20 @@
       button.disabled = true;
       line.textContent = 'Updating…';
       try {
-        const before = (await getVersion()).current;
+        const start = await getVersion();
+        const before = start.current;
+        const changes = list(pending(start));
+        log('Installing:' + changes);
         const r = await fetch('/api/admin/update', { method: 'POST' });
         if (!r.ok) throw new Error('request failed');
         for (let i = 0; i < 40; i++) {
           await new Promise((done) => setTimeout(done, 3000));
           try {
-            if ((await getVersion()).current !== before) return setTimeout(() => location.reload(), 5000);
+            if ((await getVersion()).current !== before) {
+              log('New files are in place. Restarting the app…');
+              try { localStorage.setItem('lastUpdate', changes); } catch { /* storage unavailable */ }
+              return setTimeout(() => location.reload(), 5000);
+            }
           } catch { /* restarting */ }
         }
         line.textContent = 'Still waiting. It will retry on its own within 5 minutes.';
@@ -237,6 +261,7 @@
       }
     };
 
+    showLastUpdate();
     load();
   </script>
 </body>

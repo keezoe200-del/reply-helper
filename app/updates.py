@@ -3,11 +3,13 @@
 The app can't run the update itself (it isn't root). It creates a flag file, and a systemd
 path unit installed by deploy/auto-update.sh starts the updater.
 """
+import time
+
 import httpx
 
 from .config import BASE_DIR
 
-LATEST_URL = "https://api.github.com/repos/keezoe200-del/reply-helper/commits/main"
+COMMITS_URL = "https://api.github.com/repos/keezoe200-del/reply-helper/commits?sha=main&per_page=15"
 FLAG = BASE_DIR / "data" / "update-requested"
 
 
@@ -28,14 +30,26 @@ def current() -> str:
     return ""
 
 
-async def latest() -> str:
+_cache: tuple[float, list] = (0.0, [])
+
+
+async def recent() -> list[dict]:
+    """The newest changes on GitHub, newest first. Cached: GitHub limits anonymous requests."""
+    global _cache
+    when, changes = _cache
+    if changes and time.monotonic() - when < 60:
+        return changes
     try:
         async with httpx.AsyncClient(timeout=10) as client:
-            response = await client.get(LATEST_URL, headers={"Accept": "application/vnd.github.sha"})
+            response = await client.get(COMMITS_URL)
         response.raise_for_status()
-        return response.text.strip()
-    except httpx.HTTPError:
-        return ""
+        changes = [
+            {"id": c["sha"], "title": c["commit"]["message"].splitlines()[0]} for c in response.json()
+        ]
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError):
+        return []
+    _cache = (time.monotonic(), changes)
+    return changes
 
 
 def request() -> None:

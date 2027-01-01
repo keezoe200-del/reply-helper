@@ -106,7 +106,8 @@ def save_profile(body: ProfileRequest):
 
 @app.get("/api/admin/version")
 async def version():
-    return {"current": updates.current(), "latest": await updates.latest()}
+    changes = await updates.recent()
+    return {"current": updates.current(), "latest": changes[0]["id"] if changes else "", "changes": changes}
 
 
 @app.post("/api/admin/update")
