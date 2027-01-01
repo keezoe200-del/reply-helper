@@ -124,28 +124,6 @@ async def admin_restart():
         raise HTTPException(500, f"Could not restart: {exc}")
 
 
-@app.post("/api/admin/update")
-async def admin_update():
-    """Pull the latest code from GitHub, then restart the service."""
-    try:
-        result = subprocess.run(
-            ["git", "pull"],
-            cwd=str(BASE_DIR),
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
-        output = (result.stdout + result.stderr).strip()
-        if result.returncode != 0:
-            raise HTTPException(500, f"git pull failed: {output}")
-        subprocess.Popen(["systemctl", "restart", "reply-helper"], start_new_session=True)
-        return {"ok": True, "message": "Updated and restarting", "output": output}
-    except HTTPException:
-        raise
-    except Exception as exc:
-        raise HTTPException(500, f"Update failed: {exc}")
-
-
 @app.post("/api/reply")
 async def reply(body: ReplyRequest):
     style = body.style.lower()

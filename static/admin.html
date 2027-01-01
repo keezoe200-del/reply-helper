@@ -56,10 +56,9 @@
     <div id="archived"></div>
 
     <div class="btn-row">
-      <button id="update" class="button">Update app</button>
       <button id="restart" class="button danger">Restart service</button>
     </div>
-    <p class="hint">Update pulls the latest code from GitHub and restarts. Restart only restarts the current version.</p>
+    <p class="hint">Restarts the app on the server. The page will reload when it's back.</p>
 
     <div class="label">Log</div>
     <div id="log"></div>
@@ -221,24 +220,6 @@
         document.getElementById('contacts').innerHTML = '<p class="status error">Could not load contacts.</p>';
       }
     }
-
-    document.getElementById('update').onclick = async () => {
-      if (!confirm('Pull the latest code from GitHub and restart?')) return;
-      log('Updating…');
-      try {
-        const r = await fetch('/api/admin/update', { method: 'POST' });
-        const data = await r.json().catch(() => ({}));
-        if (r.ok) {
-          log('Update done: ' + (data.output || data.message || 'ok'));
-          log('Restarting. Reloading in a few seconds…');
-          setTimeout(() => location.reload(), 5000);
-        } else {
-          log('Update failed: ' + (data.detail || await r.text()));
-        }
-      } catch (e) {
-        log('Update request failed: ' + e);
-      }
-    };
 
     document.getElementById('restart').onclick = async () => {
       if (!confirm('Restart the app on the server?')) return;
