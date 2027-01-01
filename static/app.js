@@ -62,7 +62,11 @@ function showOptions(options, contact) {
   options.forEach((text, i) => {
     const div = document.createElement("div");
     div.className = "option";
-    div.innerHTML = `<div><strong>${labels[i] || (i + 1)})</strong> ${text}</div>`;
+    const line = document.createElement("div");
+    const label = document.createElement("strong");
+    label.textContent = `${labels[i] || i + 1})`;
+    line.append(label, ` ${text}`);
+    div.append(line);
     const btn = document.createElement("button");
     btn.className = "button";
     btn.textContent = "Copy";
@@ -326,3 +330,27 @@ $("#recording").addEventListener("change", async (event) => {
   input.value = "";
   input.disabled = false;
 });
+
+// Computer "Reply" bookmark: sends the highlighted text here after the # (which never reaches server logs).
+const bookmark = document.getElementById("bookmarklet");
+bookmark.href = "javascript:" + encodeURIComponent(
+  "(()=>{const t=String(getSelection()).trim();if(!t){alert('Highlight the messages first, then click Reply.');return}" +
+  `window.open('${location.origin}/#reply='+encodeURIComponent(t.slice(-2000)),'replyhelper','width=440,height=720')})()`
+);
+bookmark.addEventListener("click", (event) => {
+  event.preventDefault();
+  alert("Drag this button up to your bookmarks bar. Then highlight messages on any page and click it.");
+});
+
+function replyFromLink() {
+  if (!location.hash.startsWith("#reply=")) return;
+  let text = "";
+  try { text = decodeURIComponent(location.hash.slice(7)); } catch { /* cut-off text */ }
+  history.replaceState(null, "", location.pathname);
+  if (!text.trim()) return;
+  document.querySelector('[data-tab="reply"]').click();
+  $("#message").value = text.slice(-5000);
+  $("#suggest").click();
+}
+window.addEventListener("hashchange", replyFromLink);
+replyFromLink();
