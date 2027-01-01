@@ -32,7 +32,9 @@
       <div class="row"><span>AI configured</span><span id="ai">…</span></div>
       <div class="row"><span>Image AI</span><span id="image">…</span></div>
       <div class="row"><span>DeepSeek balance</span><span id="balance">checking…</span></div>
-      <a href="https://platform.deepseek.com/usage" target="_blank" rel="noopener" style="color:#8b7cf6">See usage and top up</a>
+      <div class="row"><span>DigitalOcean balance</span><span id="do-balance">checking…</span></div>
+      <a href="https://cloud.digitalocean.com/account/billing" target="_blank" rel="noopener" style="color:#8b7cf6">Top up DigitalOcean</a>
+      <a href="https://platform.deepseek.com/usage" target="_blank" rel="noopener" style="color:#8b7cf6">See DeepSeek usage</a>
     </div>
 
     <div class="card">
@@ -148,13 +150,27 @@
       }
     }
 
+    async function loadDoBalance() {
+      const line = document.getElementById('do-balance');
+      try {
+        const response = await fetch('/api/do-balance');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || 'Could not check.');
+        const credit = data.account_balance;
+        const usage = data.month_to_date_usage;
+        const low = credit < 5;
+        line.textContent = (low ? '⚠️ ' : '') + `$${credit.toFixed(2)} left (used $${usage.toFixed(2)} this month)`;
+      } catch (error) {
+        line.textContent = error.message;
+      }
+    }
+
     async function getVersion() {
       const response = await fetch('/api/admin/version');
       if (!response.ok) throw new Error('not ready');
       return response.json();
     }
 
-    // Changes newer than the running version (newest first).
     const pending = (v) => {
       const i = (v.changes || []).findIndex((c) => c.id === v.current);
       return i < 0 ? (v.changes || []) : v.changes.slice(0, i);
@@ -231,6 +247,7 @@
 
       loadProfile();
       loadBalance();
+      loadDoBalance();
       checkVersion();
 
       try {
