@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import httpx
 import pytesseract
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
@@ -91,6 +92,29 @@ def config():
 @app.get("/api/balance")
 async def balance():
     return await providers.get_balance()
+
+
+@app.get("/api/do-balance")
+async def do_balance():
+    """DigitalOcean account balance (credit remaining)."""
+    token = env("DO_API_TOKEN")
+    if not token:
+        raise HTTPException(503, "DigitalOcean token not set. Add DO_API_TOKEN to .env.")
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            response = await client.get(
+                "https://api.digitalocean.com/v2/customers/my/balance",
+                headers={"Authorization": f"Bearer {token}"},
+            )
+        response.raise_for_status()
+        data = response.json()
+        return {
+            "account_balance": float(data.get("account_balance", 0)),
+            "month_to_date_usage": float(data.get("month_to_date_usage", 0)),
+            "month_to_date_balance": float(data.get("month_to_date_balance", 0)),
+        }
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        raise HTTPException(502, "Couldn't check the DigitalOcean balance.")
 
 
 @app.get("/api/profile")
