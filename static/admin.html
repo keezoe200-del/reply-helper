@@ -35,6 +35,11 @@
       <a href="https://platform.deepseek.com/usage" target="_blank" rel="noopener" style="color:#8b7cf6">See usage and top up</a>
     </div>
 
+    <div class="card">
+      <div class="row"><span>App updates</span><span id="version">checking…</span></div>
+      <button id="update" class="button" hidden>Update now</button>
+    </div>
+
     <div class="label">About me</div>
     <p class="hint">Write what you like, what you don’t like, and anything else. Replies will check this (and the person’s memory) before answering.</p>
     <textarea id="likes" rows="3" maxlength="2000" placeholder="Things I like…"></textarea>
@@ -144,6 +149,48 @@
       }
     }
 
+    async function getVersion() {
+      const response = await fetch('/api/admin/version');
+      if (!response.ok) throw new Error('not ready');
+      return response.json();
+    }
+
+    async function checkVersion() {
+      const line = document.getElementById('version');
+      const button = document.getElementById('update');
+      try {
+        const v = await getVersion();
+        const newer = v.latest && v.current !== v.latest;
+        line.textContent = !v.latest ? 'Could not check' : newer ? 'Update available' : 'Up to date ✅';
+        button.hidden = !newer;
+        button.disabled = false;
+      } catch {
+        line.textContent = 'Could not check';
+      }
+    }
+
+    document.getElementById('update').onclick = async () => {
+      const line = document.getElementById('version');
+      const button = document.getElementById('update');
+      button.disabled = true;
+      line.textContent = 'Updating…';
+      try {
+        const before = (await getVersion()).current;
+        const r = await fetch('/api/admin/update', { method: 'POST' });
+        if (!r.ok) throw new Error('request failed');
+        for (let i = 0; i < 40; i++) {
+          await new Promise((done) => setTimeout(done, 3000));
+          try {
+            if ((await getVersion()).current !== before) return setTimeout(() => location.reload(), 5000);
+          } catch { /* restarting */ }
+        }
+        line.textContent = 'Still waiting. It will retry on its own within 5 minutes.';
+      } catch {
+        line.textContent = 'Update failed to start.';
+      }
+      button.disabled = false;
+    };
+
     async function load() {
       try {
         const health = await fetch('/health').then(r => r.json());
@@ -161,6 +208,7 @@
 
       loadProfile();
       loadBalance();
+      checkVersion();
 
       try {
         const active = await fetch('/api/contacts').then(r => r.json());

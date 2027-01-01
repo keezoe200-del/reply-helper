@@ -7,6 +7,14 @@ STATE=${STATE_DIR:-/var/lib/reply-helper-update}
 HEALTH=${HEALTH_URL:-http://127.0.0.1:8000/health}
 SELF=${SELF_PATH:-/usr/local/sbin/reply-helper-update}
 mkdir -p "$STATE"
+
+# The "Update now" button: the app creates this flag, and the path unit below starts this script.
+rm -f "$APP/data/update-requested"
+UNITS=${UNIT_DIR:-/etc/systemd/system}
+if [ ! -f "$UNITS/reply-helper-update.path" ]; then
+    printf '[Unit]\nDescription=Update Reply Helper when asked\n\n[Path]\nPathExists=%s/data/update-requested\nUnit=reply-helper-update.service\n\n[Install]\nWantedBy=multi-user.target\n' "$APP" > "$UNITS/reply-helper-update.path" &&
+    systemctl daemon-reload && systemctl enable --now reply-helper-update.path
+fi
 cd "$APP" || exit 1
 
 git fetch -q origin main || exit 1

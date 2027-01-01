@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps
 from pydantic import BaseModel, Field
 
-from . import memory, profile, providers, recording
+from . import memory, profile, providers, recording, updates
 from .config import BASE_DIR, env
 
 MAX_UPLOAD = 10 * 1024 * 1024
@@ -101,6 +101,17 @@ def get_profile():
 @app.post("/api/profile")
 def save_profile(body: ProfileRequest):
     profile.save(body.likes, body.dislikes, body.notes)
+    return {"ok": True}
+
+
+@app.get("/api/admin/version")
+async def version():
+    return {"current": updates.current(), "latest": await updates.latest()}
+
+
+@app.post("/api/admin/update")
+def update_now():
+    updates.request()
     return {"ok": True}
 
 
