@@ -14,7 +14,7 @@
     .row { display:flex; gap:8px; } .row > * { flex:1; min-width:0; }
     #photo, #outfit-result { max-width:100%; border-radius:12px; }
     input[type="range"] { width:100%; }
-    #stop, #outfit-cancel { background:#3d2230; color:#ff9db0; }
+    #stop, #outfit-cancel, #gen-cancel { background:#3d2230; color:#ff9db0; }
     .media-item { background:var(--card); border-radius:12px; padding:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
     .media-item a { color:#7dd3fc; }
     .media-item button { background:none; border:0; color:#ff9db0; cursor:pointer; }
@@ -47,7 +47,14 @@
 
     <section id="generator" hidden>
       <p class="hint">Type what you want. Your library is used automatically for consistency. You can also attach extra pics or videos for this generation.</p>
-      <label>Generate with
+      <label>Model
+        <select id="gen-model">
+          <option value="outfit">Outfit swap (works now, cheapest)</option>
+          <option value="edit">Edit / Angles (models missing)</option>
+          <option value="animate">Dance / Animate (models missing)</option>
+        </select>
+      </label>
+      <label>Quality
         <select id="gen-mode">
           <option value="cheapest">Cheapest</option>
           <option value="standard">Standard</option>
@@ -62,6 +69,7 @@
       <div class="row">
         <input id="chat-input" type="text" placeholder="What do you want to make? (e.g. me on a snow mountain, dancing in black)">
         <button id="send" class="button">Generate</button>
+        <button id="gen-cancel" class="button" hidden>Cancel</button>
       </div>
       <p class="hint">The result will appear in the chat and be saved. Extra attachments are for this generation only unless you add them to the library.</p>
     </section>
