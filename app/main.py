@@ -5,6 +5,7 @@ import secrets
 import subprocess
 import tempfile
 from pathlib import Path
+import time
 
 import httpx
 import pytesseract
@@ -22,6 +23,8 @@ from .config import BASE_DIR, env
 MAX_UPLOAD = 10 * 1024 * 1024
 video_limit = 100 * 1024 * 1024
 PUBLIC_PATHS = ("/manifest.webmanifest", "/icons/", "/health")
+MEDIA_DIR = BASE_DIR / "media"
+MEDIA_DIR.mkdir(exist_ok=True)
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -52,7 +55,6 @@ async def password_gate(request: Request, call_next):
     if path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
     else:
-        # Make the browser check for a newer page, so updates show up right away.
         response.headers.setdefault("Cache-Control", "no-cache")
     return response
 
@@ -386,4 +388,45 @@ def edit_video(
                         background=BackgroundTask(folder.cleanup))
 
 
+# ---- Media storage for generated images/videos ----
+@app.get("/api/media")
+def list_media():
+    """List saved generated media (newest first)."""
+    items = []
+    for f in sorted(MEDIA_DIR.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
+        if f.is_file() and f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp", ".mp4", ".webm"):
+            items.append({
+                "name": f.name,
+                "url": f"/media/{f.name}",
+                "size": f.stat().st_size,
+                "time": int(f.stat().st_mtime),
+            })
+    return {"items": items[:50]}
+
+
+@app.post("/api/media/save")
+async def save_media(file: UploadFile = File(...)):
+    """Save a generated image or video for later."""
+    data = await file.read(200 * 1024 * 1024)
+    if len(data) > 200 * 1024 * 1024:
+        raise HTTPException(413, "File too large.")
+    ext = Path(file.filename or "file.bin").suffix.lower() or ".bin"
+    if ext not in (".jpg", ".jpeg", ".png", ".webp", ".mp4", ".webm"):
+        raise HTTPException(400, "Only images and videos can be saved.")
+    name = f"{int(time.time())}_{secrets.token_hex(4)}{ext}"
+    path = MEDIA_DIR / name
+    path.write_bytes(data)
+    return {"ok": True, "name": name, "url": f"/media/{name}"}
+
+
+@app.delete("/api/media/{name}")
+def delete_media(name: str):
+    path = MEDIA_DIR / name
+    if not path.is_file() or ".." in name:
+        raise HTTPException(404, "Not found.")
+    path.unlink()
+    return {"ok": True}
+
+
+app.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")
 app.mount("/", StaticFiles(directory=BASE_DIR / "static", html=True), name="static")
