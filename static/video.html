@@ -14,6 +14,7 @@
     .row { display:flex; gap:8px; } .row > * { flex:1; min-width:0; }
     #photo { max-width:100%; border-radius:12px; }
     input[type="range"] { width:100%; }
+    #stop { background:#3a1f1f; color:#ff8a8a; }
   </style>
 </head>
 <body>
@@ -46,6 +47,7 @@
         </select>
       </div>
       <button id="make" class="button">Make video</button>
+      <button id="stop" class="button" hidden>Stop</button>
       <p id="video-status" class="status" aria-live="polite"></p>
       <a id="save" class="button secondary" download="video.mp4" hidden>Save video</a>
       <p class="hint">Up to 100 MB and 3 minutes. Short clips are fastest.</p>
