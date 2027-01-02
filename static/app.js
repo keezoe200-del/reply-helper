@@ -172,7 +172,7 @@ async function loadContacts() {
             historyDiv.append(msg);
           });
         } catch (err) {
-          historyDiv.innerHTML = `<div style='color:#c0265b;'>${err.message}</div>`;
+          historyDiv.innerHTML = `<div style='color:#ff9db0;'>${err.message}</div>`;
         }
       };
       const forget = document.createElement("button");
