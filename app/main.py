@@ -541,6 +541,7 @@ def delete_media(name: str):
 async def generate(
     prompt: str = Form(...),
     mode: str = Form("cheapest"),
+    model: str = Form("outfit"),
     files: list[UploadFile] = File(default=[]),
 ):
     endpoint = env("RUNPOD_OUTFIT_ENDPOINT") or env("RUNPOD_GENERATE_ENDPOINT")
@@ -564,7 +565,11 @@ async def generate(
     except Exception as exc:
         raise HTTPException(400, f"Couldn't process reference: {exc}")
     seed = random.randint(0, 2**32 - 1)
-    job = recipes.edit_workflow("ref.jpg", prompt, seed)
+    if model == "outfit" or model not in ("edit", "animate"):
+        # Use the workflow that is already loaded
+        job = recipes.outfit_workflow("ref.jpg", "ref.jpg", prompt, seed)
+    else:
+        job = recipes.edit_workflow("ref.jpg", prompt, seed)
     images = [runpod_client.picture("ref.jpg", ref_jpg)]
     payload = {"workflow": job, "images": images}
     try:
