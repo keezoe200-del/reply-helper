@@ -4,6 +4,8 @@ document.querySelectorAll("nav [data-view]").forEach((tab) => tab.addEventListen
   document.querySelectorAll("nav [data-view]").forEach((other) => other.setAttribute("aria-selected", other === tab));
   $("#videos").hidden = tab.dataset.view !== "videos";
   $("#photos").hidden = tab.dataset.view !== "photos";
+  $("#saved").hidden = tab.dataset.view !== "saved";
+  if (tab.dataset.view === "saved") loadMedia();
 }));
 
 // ---- Video ----
@@ -77,7 +79,7 @@ $("#make").addEventListener("click", async () => {
   }
 });
 
-// ---- Photo fix: ordinary brightness and color math, on this device ----
+// ---- Photo fix ----
 const canvas = $("#photo"), context = canvas.getContext("2d", { willReadFrequently: true });
 const sliders = ["#bright", "#contrast", "#color", "#warm"].map($);
 let original = null;
@@ -124,3 +126,36 @@ $("#save-photo").addEventListener("click", () => {
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   }, "image/jpeg", 0.92);
 });
+
+// ---- Saved media ----
+async function loadMedia() {
+  const list = $("#media-list");
+  list.innerHTML = "<p class='hint'>Loading…</p>";
+  try {
+    const data = await fetch("/api/media").then(r => r.json());
+    list.innerHTML = "";
+    if (!data.items || !data.items.length) {
+      list.innerHTML = "<p class='hint'>Nothing saved yet.</p>";
+      return;
+    }
+    data.items.forEach(item => {
+      const div = document.createElement("div");
+      div.className = "media-item";
+      const link = document.createElement("a");
+      link.href = item.url;
+      link.target = "_blank";
+      link.textContent = item.name;
+      const del = document.createElement("button");
+      del.textContent = "Delete";
+      del.onclick = async () => {
+        if (!confirm("Delete this file?")) return;
+        await fetch("/api/media/" + item.name, { method: "DELETE" });
+        loadMedia();
+      };
+      div.append(link, del);
+      list.append(div);
+    });
+  } catch {
+    list.innerHTML = "<p class='status error'>Could not load saved media.</p>";
+  }
+}
