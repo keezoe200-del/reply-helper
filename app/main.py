@@ -51,6 +51,9 @@ async def password_gate(request: Request, call_next):
     response = await call_next(request)
     if path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
+    else:
+        # Make the browser check for a newer page, so updates show up right away.
+        response.headers.setdefault("Cache-Control", "no-cache")
     return response
 
 
