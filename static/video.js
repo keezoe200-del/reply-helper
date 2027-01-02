@@ -4,14 +4,12 @@ document.querySelectorAll("nav [data-view]").forEach((tab) => tab.addEventListen
   document.querySelectorAll("nav [data-view]").forEach((other) => other.setAttribute("aria-selected", other === tab));
   $("#videos").hidden = tab.dataset.view !== "videos";
   $("#outfit").hidden = tab.dataset.view !== "outfit";
+  $("#library").hidden = tab.dataset.view !== "library";
   $("#generator").hidden = tab.dataset.view !== "generator";
   $("#photos").hidden = tab.dataset.view !== "photos";
   $("#saved").hidden = tab.dataset.view !== "saved";
   if (tab.dataset.view === "saved") loadMedia();
-  if (tab.dataset.view === "generator") {
-    loadDescription();
-    loadMe();
-  }
+  if (tab.dataset.view === "library") loadMe();
 }));
 
 // ---- Video ----
@@ -143,31 +141,7 @@ $("#swap").addEventListener("click", async () => {
   }
 });
 
-// ---- Generator + me library ----
-async function loadDescription() {
-  try {
-    const data = await fetch("/api/generator/profile").then(r => r.json());
-    $("#description").value = data.description || "";
-  } catch {}
-}
-
-$("#save-desc").addEventListener("click", async () => {
-  const desc = $("#description").value.trim();
-  try {
-    const response = await fetch("/api/generator/profile", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({description: desc})
-    });
-    if (!response.ok) throw new Error("Save failed");
-    $("#desc-status").textContent = "Description saved.";
-    $("#desc-status").classList.remove("error");
-  } catch (e) {
-    $("#desc-status").textContent = e.message || "Could not save.";
-    $("#desc-status").classList.add("error");
-  }
-});
-
+// ---- Library ----
 async function loadMe() {
   const list = $("#me-list");
   list.innerHTML = "<p class='hint'>Loading library…</p>";
@@ -223,6 +197,7 @@ $("#add-me").addEventListener("change", async () => {
   loadMe();
 });
 
+// ---- Generator ----
 function addMessage(text, who) {
   const div = document.createElement("div");
   div.className = "msg " + who;
@@ -234,11 +209,10 @@ function addMessage(text, who) {
 $("#send").addEventListener("click", async () => {
   const input = $("#chat-input").value.trim();
   if (!input) return;
+  const mode = $("#gen-mode").value;
   addMessage(input, "you");
   $("#chat-input").value = "";
-  const desc = $("#description").value.trim();
-  const full = desc ? `${desc}\n\n${input}` : input;
-  addMessage("Full prompt for generation (library references will be used for consistency):\n" + full, "system");
+  addMessage(`Full prompt (using ${mode} mode, library references for consistency):\n${input}`, "system");
 });
 
 $("#chat-input").addEventListener("keydown", (e) => {
