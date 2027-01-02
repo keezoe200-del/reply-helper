@@ -81,10 +81,24 @@ $("#make").addEventListener("click", async () => {
 });
 
 // ---- Outfit swap ----
+let outfitController = null;
 const outfitNote = (text, isError = false) => {
   $("#outfit-status").textContent = text;
   $("#outfit-status").classList.toggle("error", isError);
 };
+
+$("#outfit-cancel").addEventListener("click", async () => {
+  if (outfitController) {
+    outfitController.abort();
+    outfitController = null;
+  }
+  try {
+    await fetch("/api/video/outfit-cancel", { method: "POST" });
+  } catch {}
+  $("#swap").disabled = false;
+  $("#outfit-cancel").hidden = true;
+  outfitNote("Cancelled.");
+});
 
 $("#swap").addEventListener("click", async () => {
   const personFile = $("#person-photo").files[0];
@@ -94,11 +108,13 @@ $("#swap").addEventListener("click", async () => {
   form.append("person", personFile);
   form.append("outfit", outfitFile);
   $("#swap").disabled = true;
+  $("#outfit-cancel").hidden = false;
   outfitNote("Swapping outfit… this can take a few minutes. Keep this page open.");
   $("#outfit-result").hidden = true;
   $("#outfit-save").hidden = true;
+  outfitController = new AbortController();
   try {
-    const response = await fetch("/api/video/outfit-swap", { method: "POST", body: form });
+    const response = await fetch("/api/video/outfit-swap", { method: "POST", body: form, signal: outfitController.signal });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       throw new Error(typeof data.detail === "string" ? data.detail : `Something went wrong (${response.status}).`);
@@ -110,9 +126,15 @@ $("#swap").addEventListener("click", async () => {
     $("#outfit-save").hidden = false;
     outfitNote("Done. The image is saved on the server.");
   } catch (error) {
-    outfitNote(error.message || String(error), true);
+    if (error.name === "AbortError") {
+      outfitNote("Cancelled.");
+    } else {
+      outfitNote(error.message || String(error), true);
+    }
   } finally {
     $("#swap").disabled = false;
+    $("#outfit-cancel").hidden = true;
+    outfitController = null;
   }
 });
 
