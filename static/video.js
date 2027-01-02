@@ -66,6 +66,43 @@ $("#add-me").addEventListener("change", async () => {
 });
 
 // ---- Generator ----
+let genRefs = [];
+
+function renderGenRefs() {
+  const list = $("#gen-refs");
+  list.innerHTML = "";
+  genRefs.forEach((file, i) => {
+    const div = document.createElement("div");
+    div.className = "ref-item";
+    const url = URL.createObjectURL(file);
+    if (file.type.startsWith("video/")) {
+      const v = document.createElement("video");
+      v.src = url;
+      v.muted = true;
+      div.appendChild(v);
+    } else {
+      const img = document.createElement("img");
+      img.src = url;
+      div.appendChild(img);
+    }
+    const del = document.createElement("button");
+    del.textContent = "×";
+    del.onclick = () => {
+      genRefs.splice(i, 1);
+      renderGenRefs();
+    };
+    div.appendChild(del);
+    list.appendChild(div);
+  });
+}
+
+$("#gen-refs-input").addEventListener("change", () => {
+  const files = [...$("#gen-refs-input").files];
+  genRefs.push(...files);
+  $("#gen-refs-input").value = "";
+  renderGenRefs();
+});
+
 function addMessage(text, who) {
   const div = document.createElement("div");
   div.className = "msg " + who;
@@ -78,9 +115,12 @@ $("#send").addEventListener("click", async () => {
   const input = $("#chat-input").value.trim();
   if (!input) return;
   const mode = $("#gen-mode").value;
-  addMessage(input, "you");
+  const extra = genRefs.length ? ` (+${genRefs.length} extra attachment${genRefs.length > 1 ? "s" : ""})` : "";
+  addMessage(input + extra, "you");
   $("#chat-input").value = "";
-  addMessage(`Full prompt (using ${mode} mode, library references for consistency):\n${input}`, "system");
+  addMessage(`Full prompt (using ${mode} mode, library + extras for consistency):\n${input}`, "system");
+  // extras stay until cleared; clear after send if you want one-shot
+  // genRefs = []; renderGenRefs();
 });
 
 $("#chat-input").addEventListener("keydown", (e) => {
