@@ -4,9 +4,11 @@ document.querySelectorAll("nav [data-view]").forEach((tab) => tab.addEventListen
   document.querySelectorAll("nav [data-view]").forEach((other) => other.setAttribute("aria-selected", other === tab));
   $("#videos").hidden = tab.dataset.view !== "videos";
   $("#outfit").hidden = tab.dataset.view !== "outfit";
+  $("#generator").hidden = tab.dataset.view !== "generator";
   $("#photos").hidden = tab.dataset.view !== "photos";
   $("#saved").hidden = tab.dataset.view !== "saved";
   if (tab.dataset.view === "saved") loadMedia();
+  if (tab.dataset.view === "generator") loadDescription();
 }));
 
 // ---- Video ----
@@ -136,6 +138,53 @@ $("#swap").addEventListener("click", async () => {
     $("#outfit-cancel").hidden = true;
     outfitController = null;
   }
+});
+
+// ---- Generator ----
+async function loadDescription() {
+  try {
+    const data = await fetch("/api/generator/profile").then(r => r.json());
+    $("#description").value = data.description || "";
+  } catch {}
+}
+
+$("#save-desc").addEventListener("click", async () => {
+  const desc = $("#description").value.trim();
+  try {
+    const response = await fetch("/api/generator/profile", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({description: desc})
+    });
+    if (!response.ok) throw new Error("Save failed");
+    $("#desc-status").textContent = "Description saved.";
+    $("#desc-status").classList.remove("error");
+  } catch (e) {
+    $("#desc-status").textContent = e.message || "Could not save.";
+    $("#desc-status").classList.add("error");
+  }
+});
+
+function addMessage(text, who) {
+  const div = document.createElement("div");
+  div.className = "msg " + who;
+  div.textContent = text;
+  $("#chat").appendChild(div);
+  $("#chat").scrollTop = $("#chat").scrollHeight;
+}
+
+$("#send").addEventListener("click", async () => {
+  const input = $("#chat-input").value.trim();
+  if (!input) return;
+  addMessage(input, "you");
+  $("#chat-input").value = "";
+  const desc = $("#description").value.trim();
+  const full = desc ? `${desc}\n\n${input}` : input;
+  addMessage("Full prompt for generation:\n" + full, "system");
+});
+
+$("#chat-input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") $("#send").click();
 });
 
 // ---- Photo fix ----
