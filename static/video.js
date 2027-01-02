@@ -118,9 +118,29 @@ $("#send").addEventListener("click", async () => {
   const extra = genRefs.length ? ` (+${genRefs.length} extra attachment${genRefs.length > 1 ? "s" : ""})` : "";
   addMessage(input + extra, "you");
   $("#chat-input").value = "";
-  addMessage(`Full prompt (using ${mode} mode, library + extras for consistency):\n${input}`, "system");
-  // extras stay until cleared; clear after send if you want one-shot
-  // genRefs = []; renderGenRefs();
+  addMessage(`Generating with ${mode} mode…`, "system");
+  const form = new FormData();
+  form.append("prompt", input);
+  form.append("mode", mode);
+  genRefs.forEach(f => form.append("files", f));
+  try {
+    const response = await fetch("/api/generate", { method: "POST", body: form });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.detail || `Error ${response.status}`);
+    }
+    addMessage(`Done: ${data.url}`, "system");
+    const img = document.createElement("img");
+    img.src = data.url;
+    img.style.maxWidth = "100%";
+    img.style.borderRadius = "8px";
+    $("#chat").appendChild(img);
+    $("#chat").scrollTop = $("#chat").scrollHeight;
+    genRefs = [];
+    renderGenRefs();
+  } catch (e) {
+    addMessage("Failed: " + (e.message || e), "system");
+  }
 });
 
 $("#chat-input").addEventListener("keydown", (e) => {
