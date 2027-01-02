@@ -1,0 +1,107 @@
+const $ = (selector) => document.querySelector(selector);
+
+document.querySelectorAll("nav [data-view]").forEach((tab) => tab.addEventListener("click", () => {
+  document.querySelectorAll("nav [data-view]").forEach((other) => other.setAttribute("aria-selected", other === tab));
+  $("#videos").hidden = tab.dataset.view !== "videos";
+  $("#photos").hidden = tab.dataset.view !== "photos";
+}));
+
+// ---- Video ----
+let playing = "", made = "";
+const note = (text, isError = false) => {
+  $("#video-status").textContent = text;
+  $("#video-status").classList.toggle("error", isError);
+};
+
+$("#clips").addEventListener("change", () => {
+  const files = [...$("#clips").files];
+  if (!files.length) return;
+  URL.revokeObjectURL(playing);
+  playing = URL.createObjectURL(files[0]);
+  $("#player").src = playing;
+  $("#picked").textContent = files.map((file, i) => `${i + 1}. ${file.name}`).join("  ");
+  $("#save").hidden = true;
+  note("");
+});
+
+$("#make").addEventListener("click", async () => {
+  const files = [...$("#clips").files];
+  if (!files.length) return note("Pick a video first.", true);
+  if (files.length > 5) return note("Pick 5 videos or fewer.", true);
+  if (files.reduce((sum, file) => sum + file.size, 0) > 100 * 1024 * 1024) {
+    return note("Those videos are over 100 MB together.", true);
+  }
+  const form = new FormData();
+  files.forEach((file) => form.append("files", file));
+  for (const name of ["shape", "text", "position"]) form.append(name, $(`#${name}`).value);
+  form.append("start", $("#start").value || 0);
+  form.append("end", $("#end").value || 0);
+  $("#make").disabled = true;
+  note("Making your video… this can take a few minutes. Keep this page open.");
+  try {
+    const response = await fetch("/api/video/edit", { method: "POST", body: form });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(typeof data.detail === "string" ? data.detail : `Something went wrong (${response.status}).`);
+    }
+    const blob = await response.blob();
+    URL.revokeObjectURL(made);
+    made = URL.createObjectURL(blob);
+    $("#player").src = made;
+    $("#save").href = made;
+    $("#save").hidden = false;
+    note("Done. Press play, then Save video.");
+  } catch (error) {
+    note(error.message || String(error), true);
+  } finally {
+    $("#make").disabled = false;
+  }
+});
+
+// ---- Photo fix: ordinary brightness and color math, on this device ----
+const canvas = $("#photo"), context = canvas.getContext("2d", { willReadFrequently: true });
+const sliders = ["#bright", "#contrast", "#color", "#warm"].map($);
+let original = null;
+
+function draw() {
+  if (!original) return;
+  const [bright, contrast, color, warm] = sliders.map((slider) => Number(slider.value));
+  const out = new ImageData(new Uint8ClampedArray(original.data), original.width, original.height);
+  const d = out.data, c = 1 + contrast / 100, s = 1 + color / 100;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = (d[i] - 128) * c + 128 + bright + warm;
+    const g = (d[i + 1] - 128) * c + 128 + bright;
+    const b = (d[i + 2] - 128) * c + 128 + bright - warm;
+    const grey = 0.299 * r + 0.587 * g + 0.114 * b;
+    d[i] = grey + (r - grey) * s;
+    d[i + 1] = grey + (g - grey) * s;
+    d[i + 2] = grey + (b - grey) * s;
+  }
+  context.putImageData(out, 0, 0);
+}
+
+$("#pick-photo").addEventListener("change", async () => {
+  const file = $("#pick-photo").files[0];
+  if (!file) return;
+  const picture = await createImageBitmap(file);
+  const scale = Math.min(1, 2000 / Math.max(picture.width, picture.height));
+  canvas.width = Math.round(picture.width * scale);
+  canvas.height = Math.round(picture.height * scale);
+  context.drawImage(picture, 0, 0, canvas.width, canvas.height);
+  original = context.getImageData(0, 0, canvas.width, canvas.height);
+  canvas.hidden = false;
+  draw();
+});
+
+sliders.forEach((slider) => slider.addEventListener("change", draw));
+$("#reset").addEventListener("click", () => { sliders.forEach((slider) => { slider.value = 0; }); draw(); });
+$("#save-photo").addEventListener("click", () => {
+  if (!original) return;
+  canvas.toBlob((blob) => {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "photo.jpg";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  }, "image/jpeg", 0.92);
+});

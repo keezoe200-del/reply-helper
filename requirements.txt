@@ -5,3 +5,4 @@ python-multipart>=0.0.18
 pillow>=10.3
 pytesseract>=0.3.10
 python-dotenv>=1.0
+imageio-ffmpeg>=0.5

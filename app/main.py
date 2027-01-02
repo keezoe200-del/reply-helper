@@ -10,15 +10,17 @@ import httpx
 import pytesseract
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps
 from pydantic import BaseModel, Field
+from starlette.background import BackgroundTask
 
-from . import memory, profile, providers, recording, updates
+from . import memory, profile, providers, recording, updates, video
 from .config import BASE_DIR, env
 
 MAX_UPLOAD = 10 * 1024 * 1024
+video_limit = 100 * 1024 * 1024
 PUBLIC_PATHS = ("/manifest.webmanifest", "/icons/", "/health")
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -338,6 +340,47 @@ def restore_contact(contact_id: int):
     if not memory.restore(contact_id):
         raise HTTPException(404, "No such contact.")
     return {"ok": True}
+
+
+@app.post("/api/video/edit")
+def edit_video(
+    files: list[UploadFile] = File(...),
+    shape: str = Form("same"),
+    start: float = Form(0, ge=0, le=36000),
+    end: float = Form(0, ge=0, le=36000),
+    text: str = Form("", max_length=120),
+    position: str = Form("bottom"),
+):
+    """Trim, join, resize and caption. Plain ffmpeg; nothing is kept afterwards."""
+    if not 1 <= len(files) <= 5:
+        raise HTTPException(400, "Pick 1 to 5 videos.")
+    if not video.busy.acquire(blocking=False):
+        raise HTTPException(429, "Another video is still being made. Try again in a minute.")
+    folder = tempfile.TemporaryDirectory()
+    try:
+        clips, total = [], 0
+        for number, upload in enumerate(files):
+            clip = Path(folder.name) / f"in{number}.bin"
+            with open(clip, "wb") as handle:
+                while chunk := upload.file.read(1024 * 1024):
+                    total += len(chunk)
+                    if total > video_limit:
+                        raise HTTPException(413, "Those videos are over 100 MB together.")
+                    handle.write(chunk)
+            if not video.looks_like_video(clip):
+                raise HTTPException(400, "Use MP4, MOV or WebM videos.")
+            clips.append(clip)
+        result = video.edit(clips, Path(folder.name), shape, start, end, text, position)
+    except ValueError as exc:
+        folder.cleanup()
+        raise HTTPException(422, str(exc))
+    except BaseException:
+        folder.cleanup()
+        raise
+    finally:
+        video.busy.release()
+    return FileResponse(result, media_type="video/mp4", filename="video.mp4",
+                        background=BackgroundTask(folder.cleanup))
 
 
 app.mount("/", StaticFiles(directory=BASE_DIR / "static", html=True), name="static")

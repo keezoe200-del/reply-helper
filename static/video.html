@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1014">
+  <title>Video</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    main { max-width:900px; }
+    #player { width:100%; height:62vh; background:#000; border-radius:12px; }
+    input[type="text"], input[type="number"], select { width:100%; font:inherit; color:var(--text);
+      background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; }
+    .row { display:flex; gap:8px; } .row > * { flex:1; min-width:0; }
+    #photo { max-width:100%; border-radius:12px; }
+    input[type="range"] { width:100%; }
+  </style>
+</head>
+<body>
+  <nav>
+    <button onclick="location.href='/'">← Back</button>
+    <button data-view="videos" aria-selected="true">Video</button>
+    <button data-view="photos" aria-selected="false">Photo fix</button>
+  </nav>
+  <main>
+    <section id="videos">
+      <video id="player" controls playsinline></video>
+      <label class="file button secondary">Pick videos (up to 5)
+        <input id="clips" type="file" accept="video/*" multiple>
+      </label>
+      <p id="picked" class="hint">Picking one plays it. Picking several joins them in the order shown.</p>
+      <div class="row">
+        <label>Start (seconds)<input id="start" type="number" min="0" step="0.5" value="0"></label>
+        <label>End (seconds, 0 = all)<input id="end" type="number" min="0" step="0.5" value="0"></label>
+      </div>
+      <label>Shape<select id="shape">
+        <option value="same">Keep as is</option>
+        <option value="tall">Tall (Reels, TikTok)</option>
+        <option value="square">Square</option>
+        <option value="wide">Wide</option>
+      </select></label>
+      <div class="row">
+        <input id="text" type="text" maxlength="120" placeholder="Text on the video (optional)">
+        <select id="position" aria-label="Where the text goes">
+          <option value="bottom">Bottom</option><option value="middle">Middle</option><option value="top">Top</option>
+        </select>
+      </div>
+      <button id="make" class="button">Make video</button>
+      <p id="video-status" class="status" aria-live="polite"></p>
+      <a id="save" class="button secondary" download="video.mp4" hidden>Save video</a>
+      <p class="hint">Up to 100 MB and 3 minutes. Short clips are fastest.</p>
+    </section>
+
+    <section id="photos" hidden>
+      <label class="file button secondary">Pick a photo<input id="pick-photo" type="file" accept="image/*"></label>
+      <canvas id="photo" hidden></canvas>
+      <label>Brightness<input id="bright" type="range" min="-60" max="60" value="0"></label>
+      <label>Contrast<input id="contrast" type="range" min="-50" max="50" value="0"></label>
+      <label>Color<input id="color" type="range" min="-60" max="60" value="0"></label>
+      <label>Warmth<input id="warm" type="range" min="-40" max="40" value="0"></label>
+      <button id="reset" class="button secondary">Reset</button>
+      <button id="save-photo" class="button">Save photo</button>
+      <p class="hint">The photo stays on this device.</p>
+    </section>
+  </main>
+  <script src="/video.js"></script>
+</body>
+</html>
