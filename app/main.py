@@ -30,6 +30,8 @@ MEDIA_DIR = BASE_DIR / "media"
 MEDIA_DIR.mkdir(exist_ok=True)
 OUTFIT_COUNT_FILE = BASE_DIR / "outfit_count.json"
 DAILY_OUTFIT_LIMIT = 20
+_current_outfit_job: str | None = None
+_current_outfit_endpoint: str | None = None
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -453,6 +455,7 @@ async def outfit_swap(
     outfit: UploadFile = File(...),
 ):
     """Outfit swap via RunPod. Owner only (password gate), 20/day, adults only."""
+    global _current_outfit_job, _current_outfit_endpoint
     _check_outfit_limit()
     endpoint = env("RUNPOD_OUTFIT_ENDPOINT")
     if not endpoint or not env("RUNPOD_API_KEY"):
@@ -475,13 +478,17 @@ async def outfit_swap(
     payload = {"workflow": job, "images": images}
     try:
         job_id = await run_in_threadpool(runpod_client.start, endpoint, payload)
+        _current_outfit_job = job_id
+        _current_outfit_endpoint = endpoint
         result = await run_in_threadpool(runpod_client.wait, endpoint, job_id)
     except Exception as exc:
         raise HTTPException(502, str(exc))
+    finally:
+        _current_outfit_job = None
+        _current_outfit_endpoint = None
     files = result.get("files") or []
     if not files:
         raise HTTPException(502, "No image returned from the worker.")
-    # Take the first image file
     img_b64 = files[0].get("data")
     if not img_b64:
         raise HTTPException(502, "Empty image data from worker.")
@@ -493,6 +500,21 @@ async def outfit_swap(
     path = MEDIA_DIR / name
     path.write_bytes(img_bytes)
     return {"ok": True, "url": f"/media/{name}", "name": name}
+
+
+@app.post("/api/video/outfit-cancel")
+async def outfit_cancel():
+    """Cancel the currently running Outfit swap job on RunPod."""
+    global _current_outfit_job, _current_outfit_endpoint
+    if not _current_outfit_job or not _current_outfit_endpoint:
+        return {"ok": True, "message": "No job running"}
+    try:
+        await run_in_threadpool(runpod_client.stop, _current_outfit_endpoint, _current_outfit_job)
+    except Exception as exc:
+        return {"ok": False, "message": str(exc)}
+    _current_outfit_job = None
+    _current_outfit_endpoint = None
+    return {"ok": True, "message": "Cancelled"}
 
 
 # ---- Media storage for generated images/videos ----
