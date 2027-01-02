@@ -8,6 +8,7 @@ document.querySelectorAll("nav [data-view]").forEach((tab) => tab.addEventListen
 
 // ---- Video ----
 let playing = "", made = "";
+let controller = null;
 const note = (text, isError = false) => {
   $("#video-status").textContent = text;
   $("#video-status").classList.toggle("error", isError);
@@ -24,6 +25,16 @@ $("#clips").addEventListener("change", () => {
   note("");
 });
 
+$("#stop").addEventListener("click", () => {
+  if (controller) {
+    controller.abort();
+    controller = null;
+  }
+  $("#make").disabled = false;
+  $("#stop").hidden = true;
+  note("Stopped.");
+});
+
 $("#make").addEventListener("click", async () => {
   const files = [...$("#clips").files];
   if (!files.length) return note("Pick a video first.", true);
@@ -37,9 +48,11 @@ $("#make").addEventListener("click", async () => {
   form.append("start", $("#start").value || 0);
   form.append("end", $("#end").value || 0);
   $("#make").disabled = true;
+  $("#stop").hidden = false;
   note("Making your video… this can take a few minutes. Keep this page open.");
+  controller = new AbortController();
   try {
-    const response = await fetch("/api/video/edit", { method: "POST", body: form });
+    const response = await fetch("/api/video/edit", { method: "POST", body: form, signal: controller.signal });
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
       throw new Error(typeof data.detail === "string" ? data.detail : `Something went wrong (${response.status}).`);
@@ -52,9 +65,15 @@ $("#make").addEventListener("click", async () => {
     $("#save").hidden = false;
     note("Done. Press play, then Save video.");
   } catch (error) {
-    note(error.message || String(error), true);
+    if (error.name === "AbortError") {
+      note("Stopped.");
+    } else {
+      note(error.message || String(error), true);
+    }
   } finally {
     $("#make").disabled = false;
+    $("#stop").hidden = true;
+    controller = null;
   }
 });
 
