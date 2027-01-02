@@ -18,10 +18,14 @@
     .media-item { background:var(--card); border-radius:12px; padding:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
     .media-item a { color:#8b7cf6; }
     .media-item button { background:none; border:0; color:#ff8a8a; cursor:pointer; }
-    #chat { background:var(--card); border-radius:12px; padding:12px; height:50vh; overflow-y:auto; margin-bottom:8px; }
+    #chat { background:var(--card); border-radius:12px; padding:12px; height:40vh; overflow-y:auto; margin-bottom:8px; }
     .msg { margin-bottom:8px; padding:8px; border-radius:8px; }
     .msg.you { background:#2a2d35; }
     .msg.system { background:#1e2a1e; }
+    #me-list { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+    .me-item { position:relative; }
+    .me-item img, .me-item video { width:120px; height:120px; object-fit:cover; border-radius:8px; }
+    .me-item button { position:absolute; top:4px; right:4px; background:rgba(0,0,0,.6); color:#fff; border:0; border-radius:4px; padding:2px 6px; cursor:pointer; }
   </style>
 </head>
 <body>
@@ -81,16 +85,24 @@
     </section>
 
     <section id="generator" hidden>
-      <p class="hint">Your locked description is always added to prompts so pictures and videos stay consistent.</p>
-      <textarea id="description" rows="6" placeholder="Describe yourself here (face, body, hair, vibe, usual outfits, etc.). This stays locked."></textarea>
+      <p class="hint">Your locked description and permanent photo/video library are always available for consistent generation. Add as many references as you want.</p>
+      <textarea id="description" rows="5" placeholder="Describe yourself here (face, body, hair, vibe, usual outfits, etc.). This stays locked and is added to every prompt."></textarea>
       <button id="save-desc" class="button secondary">Save description</button>
       <p id="desc-status" class="status"></p>
+
+      <div class="label">My library (photos + videos of me)</div>
+      <label class="file button secondary">Add photos or videos
+        <input id="add-me" type="file" accept="image/*,video/*" multiple>
+      </label>
+      <div id="me-list"></div>
+      <p class="hint">These stay on the server. The generator can always refer to them so face, hair, and details stay constant. Download any if you need a copy.</p>
+
       <div id="chat"></div>
       <div class="row">
-        <input id="chat-input" type="text" placeholder="What do you want to make? (e.g. dancing in black outfit, snow mountain)">
+        <input id="chat-input" type="text" placeholder="What do you want to make? (e.g. me on a snow mountain, dancing in black)">
         <button id="send" class="button">Add to thread</button>
       </div>
-      <p class="hint">The full prompt (your description + this request) is shown in the thread. Use it with Outfit swap or future generators.</p>
+      <p class="hint">The full prompt (your description + this request) is shown. Future generations will pull from your library for consistency.</p>
     </section>
 
     <section id="photos" hidden>
