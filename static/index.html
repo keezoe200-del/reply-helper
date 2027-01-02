@@ -35,8 +35,18 @@
   <main>
     <section id="reply" role="tabpanel">
       <div class="label">Read a conversation</div>
-      <button id="share-screen" class="button secondary">Share screen</button>
-      <p class="hint">Opens the phone’s screen-sharing dialog. Pick the chat app, then it reads what’s on screen and suggests a reply.</p>
+      <button id="share-screen" class="button secondary">Share a tab</button>
+      <p class="hint">Pick your chat tab once. It only reads the tab when you press the button.</p>
+      <div id="live" hidden>
+        <div id="live-box">
+          <button id="live-read" class="button">Read chat and reply</button>
+          <input id="live-name" type="text" maxlength="80" placeholder="Name (only if it asks)">
+          <p id="live-status" class="status" aria-live="polite"></p>
+          <div id="live-options"></div>
+        </div>
+        <button id="live-float" class="button secondary">Pop out floating box</button>
+        <button id="live-stop" class="button secondary">Stop sharing</button>
+      </div>
       <label class="file button secondary">
         Or upload a screenshot
         <input id="screenshot" type="file" accept="image/*">
@@ -96,5 +106,6 @@
     </section>
   </main>
   <script src="/app.js"></script>
+  <script src="/live.js"></script>
 </body>
 </html>
