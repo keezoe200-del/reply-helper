@@ -15,6 +15,12 @@ if [ ! -f "$UNITS/reply-helper-update.path" ]; then
     printf '[Unit]\nDescription=Update Reply Helper when asked\n\n[Path]\nPathExists=%s/data/update-requested\nUnit=reply-helper-update.service\n\n[Install]\nWantedBy=multi-user.target\n' "$APP" > "$UNITS/reply-helper-update.path" &&
     systemctl daemon-reload && systemctl enable --now reply-helper-update.path
 fi
+# Check GitHub every minute (older installs checked every 5).
+TIMER="$UNITS/reply-helper-update.timer"
+if grep -q '^OnUnitActiveSec=5min$' "$TIMER" 2>/dev/null; then
+    sed -i 's/^OnUnitActiveSec=5min$/OnUnitActiveSec=1min\nAccuracySec=5s/' "$TIMER" &&
+    systemctl daemon-reload && systemctl restart reply-helper-update.timer
+fi
 cd "$APP" || exit 1
 
 git fetch -q origin main || exit 1
