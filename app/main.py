@@ -124,6 +124,29 @@ async def do_balance():
         raise HTTPException(502, "Couldn't check the DigitalOcean balance.")
 
 
+@app.get("/api/runpod-balance")
+async def runpod_balance():
+    """RunPod account balance."""
+    key = env("RUNPOD_API_KEY")
+    if not key:
+        raise HTTPException(503, "RunPod API key not set. Add RUNPOD_API_KEY to .env.")
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            response = await client.get(
+                "https://api.runpod.io/graphql",
+                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                json={"query": "{ myself { clientBalance } }"},
+            )
+        response.raise_for_status()
+        data = response.json()
+        balance = (data.get("data") or {}).get("myself", {}).get("clientBalance")
+        if balance is None:
+            raise ValueError("no balance")
+        return {"balance": float(balance)}
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        raise HTTPException(502, "Couldn't check the RunPod balance.")
+
+
 @app.get("/api/profile")
 def get_profile():
     return profile.load()
