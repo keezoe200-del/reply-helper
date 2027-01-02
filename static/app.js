@@ -157,12 +157,12 @@ async function loadContacts() {
           return;
         }
         historyDiv.hidden = false;
-        historyDiv.innerHTML = "<div style='color:#888;'>Loading…</div>";
+        historyDiv.innerHTML = "<div style='color:var(--muted);'>Loading…</div>";
         try {
           const data = await api(`/api/contacts/${contact.id}/history`);
           historyDiv.innerHTML = "";
           if (!data.messages || !data.messages.length) {
-            historyDiv.innerHTML = "<div style='color:#888;'>Nothing saved yet.</div>";
+            historyDiv.innerHTML = "<div style='color:var(--muted);'>Nothing saved yet.</div>";
             return;
           }
           data.messages.forEach((m) => {
@@ -172,7 +172,7 @@ async function loadContacts() {
             historyDiv.append(msg);
           });
         } catch (err) {
-          historyDiv.innerHTML = `<div style='color:#f66;'>${err.message}</div>`;
+          historyDiv.innerHTML = `<div style='color:#c0265b;'>${err.message}</div>`;
         }
       };
       const forget = document.createElement("button");
@@ -233,16 +233,6 @@ $("#recording").addEventListener("change", async (event) => {
   input.disabled = false;
 });
 
-// Computer "Reply" bookmark: sends the highlighted text here after the # (which never reaches server logs).
-const bookmark = document.getElementById("bookmarklet");
-bookmark.href = "javascript:" + encodeURIComponent(
-  "(()=>{const t=String(getSelection()).trim();if(!t){alert('Highlight the messages first, then click Reply.');return}" +
-  `window.open('${location.origin}/#reply='+encodeURIComponent(t.slice(-2000)),'replyhelper','width=440,height=720')})()`
-);
-bookmark.addEventListener("click", (event) => {
-  event.preventDefault();
-  alert("Drag this button up to your bookmarks bar. Then highlight messages on any page and click it.");
-});
 
 function replyFromLink() {
   if (!location.hash.startsWith("#reply=")) return;

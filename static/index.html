@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f1014">
+  <meta name="theme-color" content="#fff6fa">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Replies">
@@ -16,11 +16,11 @@
   <style>
     .option { background:var(--card); border-radius:12px; padding:12px; margin-bottom:10px; display:flex; flex-direction:column; gap:8px; }
     .option button { align-self:flex-end; }
-    .contact-row { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #222; }
-    .contact-row button { background:none; border:none; color:#aaa; font-size:14px; }
-    .history { background:#1a1a1e; border-radius:10px; padding:10px; margin:8px 0 16px; font-size:14px; max-height:300px; overflow-y:auto; }
+    .contact-row { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); }
+    .contact-row button { background:none; border:none; color:var(--muted); font-size:14px; }
+    .history { background:var(--soft); border-radius:10px; padding:10px; margin:8px 0 16px; font-size:14px; max-height:300px; overflow-y:auto; }
     .history .msg { margin-bottom:8px; }
-    .history .from { color:#888; font-size:12px; }
+    .history .from { color:var(--muted); font-size:12px; }
   </style>
 </head>
 <body>
@@ -35,7 +35,7 @@
     <section id="reply" role="tabpanel">
       <div class="label">Read a conversation</div>
       <button id="share-screen" class="button secondary">Share a tab</button>
-      <p class="hint">Pick your chat tab once. It only reads the tab when you press the button.</p>
+      <p class="hint">On a computer: pick your chat tab once, then press the button whenever you want a reply.</p>
       <div id="live" hidden>
         <div id="live-box">
           <button id="live-read" class="button">Read chat and reply</button>
@@ -50,11 +50,6 @@
         Or upload a screenshot
         <input id="screenshot" type="file" accept="image/*">
       </label>
-      <p class="hint">Or paste the message below and tap Suggest.</p>
-
-      <div class="label">On a computer</div>
-      <a id="bookmarklet" class="button secondary" href="#">💬 Reply</a>
-      <p class="hint">Drag this button to your bookmarks bar (Ctrl+Shift+B shows it). Highlight messages on any page, then click it.</p>
 
       <label for="message">Their message</label>
       <textarea id="message" rows="6" maxlength="5000" placeholder="Paste the message here"></textarea>
