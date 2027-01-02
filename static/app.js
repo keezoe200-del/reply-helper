@@ -49,11 +49,6 @@ async function busy(button, statusId, working, task) {
   }
 }
 
-$$('[role="tab"]').forEach((tab) => tab.addEventListener("click", () => {
-  $$('[role="tab"]').forEach((t) => t.setAttribute("aria-selected", t === tab));
-  $$('[role="tabpanel"]').forEach((p) => (p.hidden = p.id !== tab.dataset.tab));
-}));
-
 function showOptions(options, contact) {
   const box = $("#options");
   box.innerHTML = "";
@@ -83,6 +78,7 @@ function showOptions(options, contact) {
     box.append(div);
   });
   status("#reply-status", contact ? `Replies for ${contact}` : "");
+  if (contact) loadContacts();
 }
 
 async function sendScreenImage(file) {
@@ -136,7 +132,7 @@ $("#suggest").addEventListener("click", () => {
   });
 });
 
-// Memory tab
+// Saved people
 async function loadContacts() {
   try {
     const list = await api("/api/contacts");
@@ -168,11 +164,16 @@ async function loadContacts() {
           data.messages.forEach((m) => {
             const msg = document.createElement("div");
             msg.className = "msg";
-            msg.innerHTML = `<div class="from">${m.from}</div><div>${m.text}</div>`;
+            const from = document.createElement("div");
+            from.className = "from";
+            from.textContent = m.from;
+            const text = document.createElement("div");
+            text.textContent = m.text;
+            msg.append(from, text);
             historyDiv.append(msg);
           });
         } catch (err) {
-          historyDiv.innerHTML = `<div style='color:#ff9db0;'>${err.message}</div>`;
+          historyDiv.textContent = err.message;
         }
       };
       const forget = document.createElement("button");
@@ -190,11 +191,40 @@ async function loadContacts() {
       row.append(nameBtn, forget);
       container.append(row, historyDiv);
     });
+    if (!list.length) container.innerHTML = "<p class='hint'>No one saved yet.</p>";
+    await loadOlder();
   } catch (error) {
     status("#memory-status", error.message, true);
   }
 }
-$('[data-tab="memory"]').addEventListener("click", loadContacts);
+async function loadOlder() {
+  const older = (await api("/api/contacts?archived=true")).filter((c) => c.archived);
+  const box = $("#archived");
+  box.innerHTML = "";
+  $("#older").hidden = !older.length;
+  older.forEach((contact) => {
+    const row = document.createElement("div");
+    row.className = "contact-row";
+    const name = document.createElement("span");
+    name.textContent = contact.app ? `${contact.name} (${contact.app})` : contact.name;
+    const restore = document.createElement("button");
+    restore.textContent = "Restore";
+    restore.onclick = async () => {
+      await api(`/api/contacts/${contact.id}/restore`, { method: "POST" });
+      loadContacts();
+    };
+    const forget = document.createElement("button");
+    forget.textContent = "Forget";
+    forget.onclick = async () => {
+      if (!window.confirm(`Delete everything saved for ${contact.name}?`)) return;
+      await api(`/api/contacts/${contact.id}`, { method: "DELETE" });
+      loadContacts();
+    };
+    row.append(name, restore, forget);
+    box.append(row);
+  });
+}
+loadContacts();
 
 $("#mem-add").addEventListener("click", () => {
   const name = $("#mem-name").value.trim();
@@ -240,7 +270,6 @@ function replyFromLink() {
   try { text = decodeURIComponent(location.hash.slice(7)); } catch { /* cut-off text */ }
   history.replaceState(null, "", location.pathname);
   if (!text.trim()) return;
-  document.querySelector('[data-tab="reply"]').click();
   $("#message").value = text.slice(-5000);
   $("#suggest").click();
 }

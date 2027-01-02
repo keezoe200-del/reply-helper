@@ -30,9 +30,15 @@ textarea, input[type="search"] { width:100%; font:inherit; color:var(--text); ba
 @media (min-width:520px) { #grid { columns:3; } }
 #grid button { display:block; width:100%; margin:0 0 8px; padding:0; border:0; background:var(--card); border-radius:10px; overflow:hidden; break-inside:avoid; }
 #grid img { display:block; width:100%; height:auto; }
-#contacts { display:flex; flex-direction:column; gap:8px; }
-#contacts div { display:flex; justify-content:space-between; align-items:center; background:var(--card); border-radius:12px; padding:8px 8px 8px 14px; }
-#contacts button { background:none; color:#ff9db0; border:0; padding:10px; }
+#contacts, #archived { display:flex; flex-direction:column; gap:8px; }
+.contact-row { background:var(--card); border-radius:12px; padding:4px 8px 4px 14px; }
+.contact-row button { background:none; border:0; padding:10px; color:var(--text); }
+.contact-row button:last-child { color:#ff9db0; }
+.history .msg { margin-bottom:8px; }
 .card, section > .hint + div { box-shadow:0 2px 10px rgba(0,0,0,.08); }
 main { font-size:16px; }
 h1 { color:var(--accent); }
+details { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+details > summary { cursor:pointer; color:var(--accent); font-weight:600; }
+details[open] > :not(summary) { margin-top:10px; }
+details .file, details .button { display:block; width:100%; }

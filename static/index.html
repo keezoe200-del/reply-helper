@@ -16,8 +16,6 @@
   <style>
     .option { background:var(--card); border-radius:12px; padding:12px; margin-bottom:10px; display:flex; flex-direction:column; gap:8px; }
     .option button { align-self:flex-end; }
-    .contact-row { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); }
-    .contact-row button { background:none; border:none; color:var(--muted); font-size:14px; }
     .history { background:var(--soft); border-radius:10px; padding:10px; margin:8px 0 16px; font-size:14px; max-height:300px; overflow-y:auto; }
     .history .msg { margin-bottom:8px; }
     .history .from { color:var(--muted); font-size:12px; }
@@ -25,8 +23,7 @@
 </head>
 <body>
   <nav role="tablist">
-    <button role="tab" data-tab="reply" aria-selected="true">Reply</button>
-    <button role="tab" data-tab="memory" aria-selected="false">Memory</button>
+    <button aria-selected="true">Reply</button>
     <button onclick="location.href='/video.html'">Video</button>
     <button onclick="location.href='/admin.html'" style="flex:0.8;">Admin</button>
   </nav>
@@ -57,28 +54,27 @@
       <button id="suggest" class="button">Suggest a reply</button>
       <p id="reply-status" class="status" aria-live="polite"></p>
       <div id="options"></div>
-    </section>
 
-    <section id="memory" role="tabpanel" hidden>
-      <div class="label">Add to memory</div>
-      <p class="hint">Type what someone said and what you replied. It gets stored under their name so it isn’t lost.</p>
-      <input id="mem-name" type="text" maxlength="80" placeholder="Name (e.g. Amy)" aria-label="Person's name">
-      <textarea id="mem-they" rows="3" maxlength="5000" placeholder="They said…"></textarea>
-      <textarea id="mem-i" rows="3" maxlength="5000" placeholder="I replied…"></textarea>
-      <button id="mem-add" class="button">Save to memory</button>
-      <p id="memory-status" class="status" aria-live="polite"></p>
-
-      <div class="label" style="margin-top:16px;">Or teach from a screenshot or recording</div>
-      <p class="hint">Upload a screenshot of a chat, or a screen recording while scrolling through one chat. It gets stored under that person.</p>
-      <label class="file button secondary">
-        Upload screenshot or video
-        <input id="recording" type="file" accept="image/*,video/*">
-      </label>
-
-      <div class="label" style="margin-top:16px;">Saved people</div>
-      <p class="hint">Tap a name to see everything saved for them.</p>
+      <div class="label" style="margin-top:16px;">People</div>
       <div id="contacts"></div>
+      <p id="memory-status" class="status" aria-live="polite"></p>
+      <details id="older" hidden>
+        <summary>Older names (not used in 45+ days)</summary>
+        <div id="archived"></div>
+      </details>
+      <details>
+        <summary>Add to memory</summary>
+        <input id="mem-name" type="text" maxlength="80" placeholder="Name (e.g. Amy)" aria-label="Person's name">
+        <textarea id="mem-they" rows="3" maxlength="5000" placeholder="They said…"></textarea>
+        <textarea id="mem-i" rows="3" maxlength="5000" placeholder="I replied…"></textarea>
+        <button id="mem-add" class="button">Save to memory</button>
+        <label class="file button secondary">
+          Or upload a chat screenshot or recording
+          <input id="recording" type="file" accept="image/*,video/*">
+        </label>
+      </details>
     </section>
+
   </main>
   <script src="/app.js"></script>
   <script src="/live.js"></script>
