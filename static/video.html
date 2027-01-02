@@ -15,6 +15,9 @@
     #photo { max-width:100%; border-radius:12px; }
     input[type="range"] { width:100%; }
     #stop { background:#3a1f1f; color:#ff8a8a; }
+    .media-item { background:var(--card); border-radius:12px; padding:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .media-item a { color:#8b7cf6; }
+    .media-item button { background:none; border:0; color:#ff8a8a; cursor:pointer; }
   </style>
 </head>
 <body>
@@ -22,6 +25,7 @@
     <button onclick="location.href='/'">← Back</button>
     <button data-view="videos" aria-selected="true">Video</button>
     <button data-view="photos" aria-selected="false">Photo fix</button>
+    <button data-view="saved" aria-selected="false">Saved</button>
   </nav>
   <main>
     <section id="videos">
@@ -63,6 +67,12 @@
       <button id="reset" class="button secondary">Reset</button>
       <button id="save-photo" class="button">Save photo</button>
       <p class="hint">The photo stays on this device.</p>
+    </section>
+
+    <section id="saved" hidden>
+      <div class="label">Saved media</div>
+      <p class="hint">Generated images and videos that were saved to the server.</p>
+      <div id="media-list"></div>
     </section>
   </main>
   <script src="/video.js"></script>
