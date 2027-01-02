@@ -22,10 +22,10 @@
     .msg { margin-bottom:8px; padding:8px; border-radius:8px; }
     .msg.you { background:#2a2d35; }
     .msg.system { background:#1e2a1e; }
-    #me-list { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
-    .me-item { position:relative; }
-    .me-item img, .me-item video { width:120px; height:120px; object-fit:cover; border-radius:8px; }
-    .me-item button { position:absolute; top:4px; right:4px; background:rgba(0,0,0,.6); color:#fff; border:0; border-radius:4px; padding:2px 6px; cursor:pointer; }
+    #me-list, #gen-refs { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+    .me-item, .ref-item { position:relative; }
+    .me-item img, .me-item video, .ref-item img, .ref-item video { width:120px; height:120px; object-fit:cover; border-radius:8px; }
+    .me-item button, .ref-item button { position:absolute; top:4px; right:4px; background:rgba(0,0,0,.6); color:#fff; border:0; border-radius:4px; padding:2px 6px; cursor:pointer; }
   </style>
 </head>
 <body>
@@ -46,7 +46,7 @@
     </section>
 
     <section id="generator" hidden>
-      <p class="hint">Type what you want. Your library is used automatically for consistency.</p>
+      <p class="hint">Type what you want. Your library is used automatically for consistency. You can also attach extra pics or videos for this generation.</p>
       <label>Generate with
         <select id="gen-mode">
           <option value="cheapest">Cheapest</option>
@@ -54,12 +54,16 @@
           <option value="highest">Highest quality</option>
         </select>
       </label>
+      <label class="file button secondary">Attach extra pics or videos (multiple ok)
+        <input id="gen-refs-input" type="file" accept="image/*,video/*" multiple>
+      </label>
+      <div id="gen-refs"></div>
       <div id="chat"></div>
       <div class="row">
         <input id="chat-input" type="text" placeholder="What do you want to make? (e.g. me on a snow mountain, dancing in black)">
         <button id="send" class="button">Add to thread</button>
       </div>
-      <p class="hint">The full prompt is shown. Future generations will pull from your library.</p>
+      <p class="hint">The full prompt is shown. Extra attachments are for this generation only unless you add them to the library.</p>
     </section>
 
     <section id="saved">
