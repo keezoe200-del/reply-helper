@@ -67,6 +67,7 @@ $("#add-me").addEventListener("change", async () => {
 
 // ---- Generator ----
 let genRefs = [];
+let genController = null;
 
 function renderGenRefs() {
   const list = $("#gen-refs");
@@ -111,20 +112,35 @@ function addMessage(text, who) {
   $("#chat").scrollTop = $("#chat").scrollHeight;
 }
 
+$("#gen-cancel").addEventListener("click", () => {
+  if (genController) {
+    genController.abort();
+    genController = null;
+  }
+  $("#send").disabled = false;
+  $("#gen-cancel").hidden = true;
+  addMessage("Cancelled.", "system");
+});
+
 $("#send").addEventListener("click", async () => {
   const input = $("#chat-input").value.trim();
   if (!input) return;
   const mode = $("#gen-mode").value;
+  const model = $("#gen-model").value;
   const extra = genRefs.length ? ` (+${genRefs.length} extra attachment${genRefs.length > 1 ? "s" : ""})` : "";
   addMessage(input + extra, "you");
   $("#chat-input").value = "";
-  addMessage(`Generating with ${mode} mode…`, "system");
+  addMessage(`Generating with ${model} / ${mode}…`, "system");
+  $("#send").disabled = true;
+  $("#gen-cancel").hidden = false;
   const form = new FormData();
   form.append("prompt", input);
   form.append("mode", mode);
+  form.append("model", model);
   genRefs.forEach(f => form.append("files", f));
+  genController = new AbortController();
   try {
-    const response = await fetch("/api/generate", { method: "POST", body: form });
+    const response = await fetch("/api/generate", { method: "POST", body: form, signal: genController.signal });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       throw new Error(data.detail || `Error ${response.status}`);
@@ -139,7 +155,15 @@ $("#send").addEventListener("click", async () => {
     genRefs = [];
     renderGenRefs();
   } catch (e) {
-    addMessage("Failed: " + (e.message || e), "system");
+    if (e.name === "AbortError") {
+      addMessage("Cancelled.", "system");
+    } else {
+      addMessage("Failed: " + (e.message || e), "system");
+    }
+  } finally {
+    $("#send").disabled = false;
+    $("#gen-cancel").hidden = true;
+    genController = null;
   }
 });
 
