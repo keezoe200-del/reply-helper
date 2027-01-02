@@ -26,8 +26,6 @@
 <body>
   <nav role="tablist">
     <button role="tab" data-tab="reply" aria-selected="true">Reply</button>
-    <button role="tab" data-tab="image" aria-selected="false">Image</button>
-    <button role="tab" data-tab="gif" aria-selected="false">GIF</button>
     <button role="tab" data-tab="memory" aria-selected="false">Memory</button>
     <button onclick="location.href='/video.html'">Video</button>
     <button onclick="location.href='/admin.html'" style="flex:0.8;">Admin</button>
@@ -64,25 +62,6 @@
       <button id="suggest" class="button">Suggest a reply</button>
       <p id="reply-status" class="status" aria-live="polite"></p>
       <div id="options"></div>
-    </section>
-
-    <section id="image" role="tabpanel" hidden>
-      <label for="prompt">Describe an image</label>
-      <textarea id="prompt" rows="4" maxlength="2000" placeholder="A cozy cabin at sunset"></textarea>
-      <button id="generate" class="button">Generate image</button>
-      <p id="image-status" class="status" aria-live="polite"></p>
-      <img id="picture" alt="" hidden>
-      <p id="image-hint" class="hint" hidden>Press and hold (or right-click) the image to save it.</p>
-    </section>
-
-    <section id="gif" role="tabpanel" hidden>
-      <form id="gif-form">
-        <input id="gif-query" type="search" maxlength="50" placeholder="Search GIPHY" aria-label="Search GIPHY" enterkeyhint="search">
-        <button class="button">Search</button>
-      </form>
-      <p id="gif-status" class="status" aria-live="polite">Tap a GIF to copy its link.</p>
-      <div id="grid"></div>
-      <p class="hint">Powered by GIPHY</p>
     </section>
 
     <section id="memory" role="tabpanel" hidden>
