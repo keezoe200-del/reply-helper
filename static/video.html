@@ -12,7 +12,7 @@
     input[type="text"], input[type="number"], select { width:100%; font:inherit; color:var(--text);
       background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; }
     .row { display:flex; gap:8px; } .row > * { flex:1; min-width:0; }
-    #photo { max-width:100%; border-radius:12px; }
+    #photo, #outfit-result { max-width:100%; border-radius:12px; }
     input[type="range"] { width:100%; }
     #stop { background:#3a1f1f; color:#ff8a8a; }
     .media-item { background:var(--card); border-radius:12px; padding:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
@@ -24,6 +24,7 @@
   <nav>
     <button onclick="location.href='/'">← Back</button>
     <button data-view="videos" aria-selected="true">Video</button>
+    <button data-view="outfit" aria-selected="false">Outfit swap</button>
     <button data-view="photos" aria-selected="false">Photo fix</button>
     <button data-view="saved" aria-selected="false">Saved</button>
   </nav>
@@ -55,6 +56,20 @@
       <p id="video-status" class="status" aria-live="polite"></p>
       <a id="save" class="button secondary" download="video.mp4" hidden>Save video</a>
       <p class="hint">Up to 100 MB and 3 minutes. Short clips are fastest.</p>
+    </section>
+
+    <section id="outfit" hidden>
+      <p class="hint">Dress the person in the first photo in the outfit from the second. Owner only, 20 per day. Adults only.</p>
+      <label class="file button secondary">Person photo
+        <input id="person-photo" type="file" accept="image/*">
+      </label>
+      <label class="file button secondary">Outfit photo
+        <input id="outfit-photo" type="file" accept="image/*">
+      </label>
+      <button id="swap" class="button">Swap outfit</button>
+      <p id="outfit-status" class="status" aria-live="polite"></p>
+      <img id="outfit-result" hidden alt="Outfit swap result">
+      <a id="outfit-save" class="button secondary" hidden>Save image</a>
     </section>
 
     <section id="photos" hidden>
