@@ -33,8 +33,10 @@
       <div class="row"><span>Image AI</span><span id="image">…</span></div>
       <div class="row"><span>DeepSeek balance</span><span id="balance">checking…</span></div>
       <div class="row"><span>DigitalOcean balance</span><span id="do-balance">checking…</span></div>
+      <div class="row"><span>RunPod balance</span><span id="runpod-balance">checking…</span></div>
       <a href="https://cloud.digitalocean.com/account/billing" target="_blank" rel="noopener" style="color:#8b7cf6">Top up DigitalOcean</a>
       <a href="https://platform.deepseek.com/usage" target="_blank" rel="noopener" style="color:#8b7cf6">See DeepSeek usage</a>
+      <a href="https://console.runpod.io/user/billing" target="_blank" rel="noopener" style="color:#8b7cf6">RunPod billing</a>
     </div>
 
     <div class="card">
@@ -165,6 +167,20 @@
       }
     }
 
+    async function loadRunpodBalance() {
+      const line = document.getElementById('runpod-balance');
+      try {
+        const response = await fetch('/api/runpod-balance');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || 'Could not check.');
+        const bal = data.balance;
+        const low = bal < 5;
+        line.textContent = (low ? '⚠️ ' : '') + `$${bal.toFixed(2)}`;
+      } catch (error) {
+        line.textContent = error.message;
+      }
+    }
+
     async function getVersion() {
       const response = await fetch('/api/admin/version');
       if (!response.ok) throw new Error('not ready');
@@ -248,6 +264,7 @@
       loadProfile();
       loadBalance();
       loadDoBalance();
+      loadRunpodBalance();
       checkVersion();
 
       try {
