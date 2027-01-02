@@ -31,60 +31,11 @@
 <body>
   <nav>
     <button onclick="location.href='/'">← Back</button>
-    <button data-view="videos" aria-selected="true">Video</button>
-    <button data-view="outfit" aria-selected="false">Outfit swap</button>
     <button data-view="library" aria-selected="false">Library</button>
     <button data-view="generator" aria-selected="false">Generator</button>
-    <button data-view="photos" aria-selected="false">Photo fix</button>
-    <button data-view="saved" aria-selected="false">Saved</button>
+    <button data-view="saved" aria-selected="true">Saved</button>
   </nav>
   <main>
-    <section id="videos">
-      <video id="player" controls playsinline></video>
-      <label class="file button secondary">Pick videos (up to 5)
-        <input id="clips" type="file" accept="video/*" multiple>
-      </label>
-      <p id="picked" class="hint">Picking one plays it. Picking several joins them in the order shown.</p>
-      <div class="row">
-        <label>Start (seconds)<input id="start" type="number" min="0" step="0.5" value="0"></label>
-        <label>End (seconds, 0 = all)<input id="end" type="number" min="0" step="0.5" value="0"></label>
-      </div>
-      <label>Shape<select id="shape">
-        <option value="same">Keep as is</option>
-        <option value="tall">Tall (Reels, TikTok)</option>
-        <option value="square">Square</option>
-        <option value="wide">Wide</option>
-      </select></label>
-      <div class="row">
-        <input id="text" type="text" maxlength="120" placeholder="Text on the video (optional)">
-        <select id="position" aria-label="Where the text goes">
-          <option value="bottom">Bottom</option><option value="middle">Middle</option><option value="top">Top</option>
-        </select>
-      </div>
-      <button id="make" class="button">Make video</button>
-      <button id="stop" class="button" hidden>Stop</button>
-      <p id="video-status" class="status" aria-live="polite"></p>
-      <a id="save" class="button secondary" download="video.mp4" hidden>Save video</a>
-      <p class="hint">Up to 100 MB and 3 minutes. Short clips are fastest.</p>
-    </section>
-
-    <section id="outfit" hidden>
-      <p class="hint">Dress the person in the first photo in the outfit from the second. Owner only, 20 per day. Adults only.</p>
-      <label class="file button secondary">Person photo
-        <input id="person-photo" type="file" accept="image/*">
-      </label>
-      <label class="file button secondary">Outfit photo
-        <input id="outfit-photo" type="file" accept="image/*">
-      </label>
-      <div class="row">
-        <button id="swap" class="button">Swap outfit</button>
-        <button id="outfit-cancel" class="button" hidden>Cancel</button>
-      </div>
-      <p id="outfit-status" class="status" aria-live="polite"></p>
-      <img id="outfit-result" hidden alt="Outfit swap result">
-      <a id="outfit-save" class="button secondary" hidden>Save image</a>
-    </section>
-
     <section id="library" hidden>
       <p class="hint">Permanent photos and videos of you. The generator always uses these so face, hair, and details stay constant. You can view and remove any of them.</p>
       <label class="file button secondary">Add photos or videos
@@ -111,19 +62,7 @@
       <p class="hint">The full prompt is shown. Future generations will pull from your library.</p>
     </section>
 
-    <section id="photos" hidden>
-      <label class="file button secondary">Pick a photo<input id="pick-photo" type="file" accept="image/*"></label>
-      <canvas id="photo" hidden></canvas>
-      <label>Brightness<input id="bright" type="range" min="-60" max="60" value="0"></label>
-      <label>Contrast<input id="contrast" type="range" min="-50" max="50" value="0"></label>
-      <label>Color<input id="color" type="range" min="-60" max="60" value="0"></label>
-      <label>Warmth<input id="warm" type="range" min="-40" max="40" value="0"></label>
-      <button id="reset" class="button secondary">Reset</button>
-      <button id="save-photo" class="button">Save photo</button>
-      <p class="hint">The photo stays on this device.</p>
-    </section>
-
-    <section id="saved" hidden>
+    <section id="saved">
       <div class="label">Saved media</div>
       <p class="hint">Generated images and videos that were saved to the server.</p>
       <div id="media-list"></div>

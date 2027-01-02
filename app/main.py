@@ -447,57 +447,6 @@ def _to_jpg_1mp(data: bytes) -> bytes:
         return buf.getvalue()
 
 
-@app.post("/api/video/outfit-swap")
-async def outfit_swap(
-    person: UploadFile = File(...),
-    outfit: UploadFile = File(...),
-):
-    _check_outfit_limit()
-    endpoint = env("RUNPOD_OUTFIT_ENDPOINT")
-    if not endpoint or not env("RUNPOD_API_KEY"):
-        raise HTTPException(503, "RunPod Outfit endpoint or API key not set in server environment.")
-    person_data = await person.read(MAX_UPLOAD + 1)
-    outfit_data = await outfit.read(MAX_UPLOAD + 1)
-    if len(person_data) > MAX_UPLOAD or len(outfit_data) > MAX_UPLOAD:
-        raise HTTPException(413, "Each photo must be under 10 MB.")
-    try:
-        person_jpg = await run_in_threadpool(_to_jpg_1mp, person_data)
-        outfit_jpg = await run_in_threadpool(_to_jpg_1mp, outfit_data)
-    except Exception as exc:
-        raise HTTPException(400, f"Couldn't process the photos: {exc}")
-    seed = random.randint(0, 2**32 - 1)
-    job = recipes.outfit_workflow("person.jpg", "outfit.jpg", recipes.OUTFIT_PROMPT, seed)
-    images = [
-        runpod_client.picture("person.jpg", person_jpg),
-        runpod_client.picture("outfit.jpg", outfit_jpg),
-    ]
-    payload = {"workflow": job, "images": images}
-    try:
-        job_id = await run_in_threadpool(runpod_client.start, endpoint, payload)
-        result = await run_in_threadpool(runpod_client.wait, endpoint, job_id)
-    except Exception as exc:
-        raise HTTPException(502, str(exc))
-    files = result.get("files") or []
-    if not files:
-        raise HTTPException(502, "No image returned from the worker.")
-    img_b64 = files[0].get("data")
-    if not img_b64:
-        raise HTTPException(502, "Empty image data from worker.")
-    try:
-        img_bytes = base64.b64decode(img_b64)
-    except Exception as exc:
-        raise HTTPException(502, f"Couldn't decode result image: {exc}")
-    name = f"outfit_{int(time.time())}_{secrets.token_hex(4)}.jpg"
-    path = MEDIA_DIR / name
-    path.write_bytes(img_bytes)
-    return {"ok": True, "url": f"/media/{name}", "name": name}
-
-
-@app.post("/api/video/outfit-cancel")
-async def outfit_cancel():
-    return {"ok": True}
-
-
 # ---- Generator profile ----
 @app.get("/api/generator/profile")
 def get_generator_profile():
