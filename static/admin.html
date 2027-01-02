@@ -230,13 +230,19 @@
         log('Installing:' + changes);
         const r = await fetch('/api/admin/update', { method: 'POST' });
         if (!r.ok) throw new Error('request failed');
-        for (let i = 0; i < 40; i++) {
-          await new Promise((done) => setTimeout(done, 3000));
+        for (let i = 0; i < 90; i++) {
+          await new Promise((done) => setTimeout(done, 1000));
           try {
             if ((await getVersion()).current !== before) {
               log('New files are in place. Restarting the app…');
               try { localStorage.setItem('lastUpdate', changes); } catch { /* storage unavailable */ }
-              return setTimeout(() => location.reload(), 5000);
+              // Reload as soon as the restarted app answers again.
+              await new Promise((done) => setTimeout(done, 2000));
+              for (let t = 0; t < 30; t++) {
+                try { if ((await fetch('/health')).ok) break; } catch { /* still restarting */ }
+                await new Promise((done) => setTimeout(done, 1000));
+              }
+              return location.reload();
             }
           } catch { /* restarting */ }
         }

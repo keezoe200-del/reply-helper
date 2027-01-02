@@ -30,12 +30,14 @@ new=$(git rev-parse origin/main)
 [ "$new" = "$(cat "$STATE/bad" 2>/dev/null)" ] && exit 0   # this version already failed
 
 apply() {
+    local libs=same
+    git diff --quiet HEAD "$1" -- requirements.txt || libs=changed
     git reset -q --hard "$1" &&
-    .venv/bin/pip install -q -r requirements.txt &&
+    { [ "$libs" = same ] || .venv/bin/pip install -q -r requirements.txt; } &&
     chmod -R a+rX app static &&
     systemctl restart reply-helper || return 1
-    for _ in $(seq 1 30); do
-        sleep 2
+    for _ in $(seq 1 60); do
+        sleep 1
         curl -fs "$HEALTH" >/dev/null && return 0
     done
     return 1
