@@ -73,7 +73,7 @@ function showOptions(options, contact) {
     btn.onclick = async () => {
       try {
         await copy(text);
-        btn.textContent = "Copied ✓";
+        btn.textContent = "Copied \u2713";
         setTimeout(() => (btn.textContent = "Copy"), 1500);
       } catch {
         status("#reply-status", "Couldn't copy. Select the text and copy it manually.", true);
@@ -135,69 +135,6 @@ $("#suggest").addEventListener("click", () => {
     showOptions(options);
   });
 });
-
-// Image generation
-$("#generate").addEventListener("click", () => {
-  const prompt = $("#prompt").value.trim();
-  if (!prompt) return status("#image-status", "Describe the image first.", true);
-  busy($("#generate"), "#image-status", "Generating… this can take a minute.", async () => {
-    const { image } = await postJson("/api/image", { prompt });
-    const picture = $("#picture");
-    picture.src = image;
-    picture.alt = prompt;
-    picture.hidden = false;
-    $("#image-hint").hidden = false;
-    status("#image-status", "");
-  });
-});
-
-// GIFs
-let latestSearch = 0;
-$("#gif-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const query = $("#gif-query").value.trim();
-  if (!query) return;
-  const search = ++latestSearch;
-  $("#gif-query").blur();
-  $("#grid").replaceChildren();
-  status("#gif-status", "Searching…");
-  try {
-    const { giphyKey, giphyRating } = await api("/api/config");
-    if (!giphyKey) throw new Error("GIFs aren't set up yet. Add GIPHY_API_KEY to .env.");
-    const params = new URLSearchParams({ api_key: giphyKey, q: query, limit: 24, rating: giphyRating });
-    const response = await fetch(`https://api.giphy.com/v1/gifs/search?${params}`);
-    if (response.status === 429) throw new Error("Giphy's hourly limit was reached. Try again later.");
-    if (!response.ok) throw new Error(`Giphy returned an error (${response.status}).`);
-    const { data } = await response.json();
-    if (search !== latestSearch) return;
-    data.forEach(addGif);
-    status("#gif-status", data.length ? "Tap a GIF to copy its link." : "No GIFs found.");
-  } catch (error) {
-    if (search === latestSearch) status("#gif-status", error.message, true);
-  }
-});
-
-function addGif(gif) {
-  const preview = gif.images.fixed_width;
-  const button = document.createElement("button");
-  const img = document.createElement("img");
-  img.src = preview.url;
-  img.width = preview.width;
-  img.height = preview.height;
-  img.alt = gif.title || "GIF";
-  img.loading = "lazy";
-  button.append(img);
-  button.addEventListener("click", async () => {
-    const url = gif.images.original.url;
-    try {
-      await copy(url);
-      status("#gif-status", "Link copied ✓");
-    } catch {
-      window.prompt("Copy this link:", url);
-    }
-  });
-  $("#grid").append(button);
-}
 
 // Memory tab
 async function loadContacts() {
