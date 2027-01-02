@@ -9,7 +9,7 @@
   <style>
     main { max-width:900px; }
     #player { width:100%; height:62vh; background:#000; border-radius:12px; }
-    input[type="text"], input[type="number"], select { width:100%; font:inherit; color:var(--text);
+    input[type="text"], input[type="number"], select, textarea { width:100%; font:inherit; color:var(--text);
       background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; }
     .row { display:flex; gap:8px; } .row > * { flex:1; min-width:0; }
     #photo, #outfit-result { max-width:100%; border-radius:12px; }
@@ -18,6 +18,10 @@
     .media-item { background:var(--card); border-radius:12px; padding:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
     .media-item a { color:#8b7cf6; }
     .media-item button { background:none; border:0; color:#ff8a8a; cursor:pointer; }
+    #chat { background:var(--card); border-radius:12px; padding:12px; height:50vh; overflow-y:auto; margin-bottom:8px; }
+    .msg { margin-bottom:8px; padding:8px; border-radius:8px; }
+    .msg.you { background:#2a2d35; }
+    .msg.system { background:#1e2a1e; }
   </style>
 </head>
 <body>
@@ -25,6 +29,7 @@
     <button onclick="location.href='/'">← Back</button>
     <button data-view="videos" aria-selected="true">Video</button>
     <button data-view="outfit" aria-selected="false">Outfit swap</button>
+    <button data-view="generator" aria-selected="false">Generator</button>
     <button data-view="photos" aria-selected="false">Photo fix</button>
     <button data-view="saved" aria-selected="false">Saved</button>
   </nav>
@@ -73,6 +78,19 @@
       <p id="outfit-status" class="status" aria-live="polite"></p>
       <img id="outfit-result" hidden alt="Outfit swap result">
       <a id="outfit-save" class="button secondary" hidden>Save image</a>
+    </section>
+
+    <section id="generator" hidden>
+      <p class="hint">Your locked description is always added to prompts so pictures and videos stay consistent.</p>
+      <textarea id="description" rows="6" placeholder="Describe yourself here (face, body, hair, vibe, usual outfits, etc.). This stays locked."></textarea>
+      <button id="save-desc" class="button secondary">Save description</button>
+      <p id="desc-status" class="status"></p>
+      <div id="chat"></div>
+      <div class="row">
+        <input id="chat-input" type="text" placeholder="What do you want to make? (e.g. dancing in black outfit, snow mountain)">
+        <button id="send" class="button">Add to thread</button>
+      </div>
+      <p class="hint">The full prompt (your description + this request) is shown in the thread. Use it with Outfit swap or future generators.</p>
     </section>
 
     <section id="photos" hidden>
