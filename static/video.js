@@ -3,6 +3,7 @@ const $ = (selector) => document.querySelector(selector);
 document.querySelectorAll("nav [data-view]").forEach((tab) => tab.addEventListener("click", () => {
   document.querySelectorAll("nav [data-view]").forEach((other) => other.setAttribute("aria-selected", other === tab));
   $("#videos").hidden = tab.dataset.view !== "videos";
+  $("#outfit").hidden = tab.dataset.view !== "outfit";
   $("#photos").hidden = tab.dataset.view !== "photos";
   $("#saved").hidden = tab.dataset.view !== "saved";
   if (tab.dataset.view === "saved") loadMedia();
@@ -76,6 +77,42 @@ $("#make").addEventListener("click", async () => {
     $("#make").disabled = false;
     $("#stop").hidden = true;
     controller = null;
+  }
+});
+
+// ---- Outfit swap ----
+const outfitNote = (text, isError = false) => {
+  $("#outfit-status").textContent = text;
+  $("#outfit-status").classList.toggle("error", isError);
+};
+
+$("#swap").addEventListener("click", async () => {
+  const personFile = $("#person-photo").files[0];
+  const outfitFile = $("#outfit-photo").files[0];
+  if (!personFile || !outfitFile) return outfitNote("Pick both a person photo and an outfit photo.", true);
+  const form = new FormData();
+  form.append("person", personFile);
+  form.append("outfit", outfitFile);
+  $("#swap").disabled = true;
+  outfitNote("Swapping outfit… this can take a few minutes. Keep this page open.");
+  $("#outfit-result").hidden = true;
+  $("#outfit-save").hidden = true;
+  try {
+    const response = await fetch("/api/video/outfit-swap", { method: "POST", body: form });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(typeof data.detail === "string" ? data.detail : `Something went wrong (${response.status}).`);
+    }
+    $("#outfit-result").src = data.url;
+    $("#outfit-result").hidden = false;
+    $("#outfit-save").href = data.url;
+    $("#outfit-save").download = data.name;
+    $("#outfit-save").hidden = false;
+    outfitNote("Done. The image is saved on the server.");
+  } catch (error) {
+    outfitNote(error.message || String(error), true);
+  } finally {
+    $("#swap").disabled = false;
   }
 });
 
