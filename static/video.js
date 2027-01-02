@@ -8,7 +8,10 @@ document.querySelectorAll("nav [data-view]").forEach((tab) => tab.addEventListen
   $("#photos").hidden = tab.dataset.view !== "photos";
   $("#saved").hidden = tab.dataset.view !== "saved";
   if (tab.dataset.view === "saved") loadMedia();
-  if (tab.dataset.view === "generator") loadDescription();
+  if (tab.dataset.view === "generator") {
+    loadDescription();
+    loadMe();
+  }
 }));
 
 // ---- Video ----
@@ -140,7 +143,7 @@ $("#swap").addEventListener("click", async () => {
   }
 });
 
-// ---- Generator ----
+// ---- Generator + me library ----
 async function loadDescription() {
   try {
     const data = await fetch("/api/generator/profile").then(r => r.json());
@@ -165,6 +168,61 @@ $("#save-desc").addEventListener("click", async () => {
   }
 });
 
+async function loadMe() {
+  const list = $("#me-list");
+  list.innerHTML = "<p class='hint'>Loading library…</p>";
+  try {
+    const data = await fetch("/api/me").then(r => r.json());
+    list.innerHTML = "";
+    if (!data.items || !data.items.length) {
+      list.innerHTML = "<p class='hint'>No photos or videos yet. Add some so generations stay consistent.</p>";
+      return;
+    }
+    data.items.forEach(item => {
+      const div = document.createElement("div");
+      div.className = "me-item";
+      if (item.type === "video") {
+        const v = document.createElement("video");
+        v.src = item.url;
+        v.controls = true;
+        v.muted = true;
+        div.appendChild(v);
+      } else {
+        const img = document.createElement("img");
+        img.src = item.url;
+        img.alt = item.name;
+        div.appendChild(img);
+      }
+      const del = document.createElement("button");
+      del.textContent = "×";
+      del.title = "Remove from library";
+      del.onclick = async () => {
+        if (!confirm("Remove this from your library?")) return;
+        await fetch("/api/me/" + item.name, { method: "DELETE" });
+        loadMe();
+      };
+      div.appendChild(del);
+      list.appendChild(div);
+    });
+  } catch {
+    list.innerHTML = "<p class='status error'>Could not load library.</p>";
+  }
+}
+
+$("#add-me").addEventListener("change", async () => {
+  const files = [...$("#add-me").files];
+  if (!files.length) return;
+  for (const file of files) {
+    const form = new FormData();
+    form.append("file", file);
+    try {
+      await fetch("/api/me", { method: "POST", body: form });
+    } catch {}
+  }
+  $("#add-me").value = "";
+  loadMe();
+});
+
 function addMessage(text, who) {
   const div = document.createElement("div");
   div.className = "msg " + who;
@@ -180,7 +238,7 @@ $("#send").addEventListener("click", async () => {
   $("#chat-input").value = "";
   const desc = $("#description").value.trim();
   const full = desc ? `${desc}\n\n${input}` : input;
-  addMessage("Full prompt for generation:\n" + full, "system");
+  addMessage("Full prompt for generation (library references will be used for consistency):\n" + full, "system");
 });
 
 $("#chat-input").addEventListener("keydown", (e) => {
